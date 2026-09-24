@@ -28,7 +28,7 @@ REQUIREMENTS = [
     (tool.EFM[0], tool.EFM[1], "for HPH+ expressions"),
     ("Expressive Facial Animation - Female", "https://www.nexusmods.com/skyrimspecialedition/mods/19181",
      "for HPH+ expressions"),
-    ("PyNifly (via Blender)", "https://github.com/BadDogSkyrim/PyNifly", "required: reads and writes the meshes"),
+    (tool.PYNIFLY[0], tool.PYNIFLY[1], "required: Blender add-on, or its extracted release zip"),
 ]
 
 

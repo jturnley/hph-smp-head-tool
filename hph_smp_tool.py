@@ -116,6 +116,7 @@ PREDATOR = ("[Predator] High Poly Head SMP - Lips and Throat",
             "https://www.loverslab.com/files/file/37160-high-poly-head-smp-lips-and-throat/")
 HPHP = ("High Poly Head+", "https://www.nexusmods.com/skyrimspecialedition/mods/165964")
 EFM = ("Expressive Facegen Morphs SE", "https://www.nexusmods.com/skyrimspecialedition/mods/35785")
+PYNIFLY = ("PyNifly", "https://github.com/BadDogSkyrim/PyNifly/releases")
 
 
 class ToolError(Exception):
@@ -165,7 +166,10 @@ def main(argv=None):
     g = gamefiles.GameFiles(mo2=a.mo2, profile=a.profile, data=a.data, exclude_mods=excl, bsarch=a.bsarch)
     out = Path(a.out).resolve() if a.out else g.mods_dir / OUTPUT_MOD
     check_clean(g)
-    pyn_dir = heads.load_pynifly(a.pynifly)
+    try:
+        pyn_dir = heads.load_pynifly(a.pynifly)
+    except FileNotFoundError as e:
+        raise MissingRequirement(f"{e}\nGet it from {PYNIFLY[1]}")
     print(f"PyNifly: {pyn_dir}")
     predator = require(g, heads.PREDATOR_REF_REL, PREDATOR)
     xml_src = require(g, heads.XML_REL, PREDATOR)

@@ -33,7 +33,7 @@ Both the SMP head and HPH+ are required even in the single-purpose modes. The to
 
 ### Tool requirements
 
-- **PyNifly** (https://github.com/BadDogSkyrim/PyNifly), installed as a Blender add-on. The tool finds it in `%APPDATA%\Blender Foundation\Blender\<version>\scripts\addons` (or `extensions`) automatically, or you can point it at the `io_scene_nifly` folder.
+- **PyNifly** (https://github.com/BadDogSkyrim/PyNifly/releases) reads and writes the meshes. Blender itself isn't used. If PyNifly is installed as a Blender add-on, the tool finds it automatically in `%APPDATA%\Blender Foundation\Blender\<version>\scripts\addons` (or `extensions`). Without Blender, extract the PyNifly release zip and set **PyNifly folder** to the `io_scene_nifly` folder inside it.
 - If you run from source instead of the exe: Python 3.11+ and `pip install -r requirements.txt` (numpy, scipy, lz4). Without lz4, pass `--bsarch path\to\BSArch.exe` to read compressed BSAs.
 
 ## Installing

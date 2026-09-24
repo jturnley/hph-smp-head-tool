@@ -18,14 +18,14 @@ HPHP_TRIS_REL = {"tri": r"meshes\HPHP\head\femalehead.tri",
                  "race": r"meshes\HPHP\head\femaleheadraces.tri"}
 MAX_BONES_PER_VERT = 4
 
-pynifly = nifly = None
+pynifly = nifly = _pynifly_dir = None
 
 
 def load_pynifly(path=None):
     """Import PyNifly from `path` (the io_scene_nifly folder) or a Blender install."""
-    global pynifly, nifly
+    global pynifly, nifly, _pynifly_dir
     if pynifly:
-        return
+        return _pynifly_dir
     cands = [path] if path else []
     appdata = os.environ.get("APPDATA", "")
     cands += sorted(glob.glob(os.path.join(appdata, r"Blender Foundation\Blender\*\scripts\addons\io_scene_nifly")), reverse=True)
@@ -35,9 +35,10 @@ def load_pynifly(path=None):
             sys.path.insert(0, c)
             from pyn import pynifly as p
             from pyn.niflydll import nifly as n
-            pynifly, nifly = p, n
+            pynifly, nifly, _pynifly_dir = p, n, c
             return c
-    raise RuntimeError("PyNifly not found: install the PyNifly Blender add-on or pass --pynifly <io_scene_nifly folder>")
+    raise FileNotFoundError("PyNifly wasn't found. Install it as a Blender add-on, or extract its release zip "
+                            "and set the PyNifly folder option to the io_scene_nifly folder inside.")
 
 
 def _canon_tris(tris):
