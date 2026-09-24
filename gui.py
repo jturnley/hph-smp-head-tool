@@ -25,6 +25,7 @@ REQUIREMENTS = [
     ("High Poly Head SE 1.4", "https://drive.google.com/drive/folders/1V_jcYzwTiKnSv8Dbv-7Z0hh9SWbkn6Bi", "required"),
     ("Faster HDT-SMP", "https://www.nexusmods.com/skyrimspecialedition/mods/57339", "required for physics"),
     ("SMP Fixes", "https://www.loverslab.com/files/file/47329-smp-fixes/", "required by the SMP head (LoversLab, NSFW site)"),
+    ("GT Softbody", "https://www.nexusmods.com/skyrimspecialedition/mods/152103", "alternative to SMP Fixes (includes it)"),
     ("RaceMenu", "https://www.nexusmods.com/skyrimspecialedition/mods/19080", "required"),
     (tool.EFM[0], tool.EFM[1], "for HPH+ expressions"),
     ("Expressive Facial Animation - Female", "https://www.nexusmods.com/skyrimspecialedition/mods/19181",
