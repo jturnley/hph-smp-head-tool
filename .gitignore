@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+build/
+dist/
+*.exe
+*.zip
+# generated output and game assets never belong in this repo
+*.nif
+*.tri
+*.dds
+*.bsa
+hph_smp_report.csv
