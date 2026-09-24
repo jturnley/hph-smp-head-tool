@@ -36,9 +36,19 @@ Both the SMP head and HPH+ are required even in the single-purpose modes. The to
 - **PyNifly** (https://github.com/BadDogSkyrim/PyNifly), installed as a Blender add-on. The tool finds it in `%APPDATA%\Blender Foundation\Blender\<version>\scripts\addons` (or `extensions`) automatically, or you can point it at the `io_scene_nifly` folder.
 - If you run from source instead of the exe: Python 3.11+ and `pip install -r requirements.txt` (numpy, scipy, lz4). Without lz4, pass `--bsarch path\to\BSArch.exe` to read compressed BSAs.
 
+## Installing
+
+Install the download like any other mod:
+
+- **MO2:** install the archive and enable it. Then add `HPH SMP Head Tool\HPH SMP Head Tool.exe` from that mod's folder to MO2's executables, or just open the exe from the mod's folder. The app reads your MO2 setup directly either way.
+- **Vortex:** install and deploy it. The exe ends up in `Skyrim Special Edition\Data\HPH SMP Head Tool\`.
+- **Manually:** extract the `HPH SMP Head Tool` folder anywhere. You can delete `HPH_SMP_Head_Tool_YOU_CAN_DELETE_THIS_FILE.ini`; it's only there so mod managers accept the archive.
+
+The mod contains only the app. It adds no files that the game loads.
+
 ## Using the app
 
-1. Run `HPH SMP Head Tool.exe`.
+1. Run `HPH SMP Head Tool.exe`. If it's installed inside a portable MO2 instance or Skyrim's Data folder, the game setup is filled in for you.
 2. Pick a mode.
 3. Choose your MO2 folder (the one containing `ModOrganizer.ini`) and profile, or your Skyrim Data folder.
 4. Leave the output folder at its default, `<MO2>\mods\HPH_SMP_Head_Output`. It's a generated output mod, like PGPatcher's, which MO2 picks up after a refresh. Vortex and manual installs: choose a folder, then install it as a mod.

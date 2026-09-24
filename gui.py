@@ -140,6 +140,8 @@ class App(tk.Tk):
         self.log.pack(side="left", fill="both", expand=True)
         sb.pack(side="right", fill="y")
 
+        if not self.folder.get():
+            self.detect_setup()
         self.source_changed()
         self.folder.trace_add("write", lambda *_: self.refresh_profiles())
         self.protocol("WM_DELETE_WINDOW", self.close)
@@ -166,6 +168,20 @@ class App(tk.Tk):
         self.profile_box.configure(values=names)
         if self.source.get() == "mo2" and not self.out.get() and (Path(self.folder.get()) / "mods").is_dir():
             self.out.set(str(Path(self.folder.get()) / "mods" / tool.OUTPUT_MOD))
+
+    def detect_setup(self):
+        """Installed as a mod, the exe sits in <MO2>\\mods\\<mod>\\... (portable MO2) or in
+        Skyrim's Data folder (Vortex): walk up from it to find which."""
+        here = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
+        for p in [here, *here.parents]:
+            if (p / "ModOrganizer.ini").exists():
+                self.source.set("mo2")
+                self.folder.set(str(p))
+                return
+            if p.name.lower() == "data" and (p / "Skyrim.esm").exists():
+                self.source.set("data")
+                self.folder.set(str(p))
+                return
 
     def pick_folder(self):
         self.pick_dir(self.folder)

@@ -24,6 +24,8 @@ import headparts
 import heads
 import smpxml
 
+__version__ = "1.0.0"
+
 FACEGEOM = r"meshes\actors\character\facegendata\facegeom"
 FACEGENMORPHS = r"meshes\actors\character\facegenmorphs"
 HPHP_MORPHS_INI = FACEGENMORPHS + r"\HPHP.esp\morphs.ini"
