@@ -371,7 +371,7 @@ class App(tk.Tk):
 
 def cli(argv):
     """`HPH SMP Head Tool.exe both --mo2 ... --out ...` runs without the window; the exe has
-    no console, so output goes to %TEMP%\hph_smp_tool.log."""
+    no console, so output goes to hph_smp_tool.log in %TEMP%."""
     log = None
     if sys.stdout is None:
         log = open(Path(os.environ.get("TEMP", ".")) / "hph_smp_tool.log", "w", encoding="utf-8")
