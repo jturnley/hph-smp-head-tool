@@ -146,6 +146,21 @@ class App(tk.Tk):
         self.folder.trace_add("write", lambda *_: self.refresh_profiles())
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.after(100, self.poll)
+        self.after(200, self.startup_check)
+
+    def startup_check(self):
+        """Like PGPatcher at launch: refuse to continue while PGPatcher output is enabled."""
+        if not self.folder.get():
+            return
+        try:
+            src = {"mo2": self.folder.get(), "profile": self.profile.get() or None} if self.source.get() == "mo2" \
+                else {"data": self.folder.get()}
+            tool.check_clean(tool.gamefiles.GameFiles(**src))
+        except tool.GeneratedOutputEnabled as e:
+            self.write(f"STOPPED: {e}\n")
+            self.close_only(str(e))
+        except Exception:
+            pass        # an unreadable setup is reported properly when Run is clicked
 
     # ---------------------------------------------------------------- widgets
     def path_row(self, parent, row, text, var, cmd, label=None):
