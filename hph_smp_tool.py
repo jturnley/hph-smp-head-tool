@@ -153,7 +153,8 @@ def require(g, rel, mod):
     p = g.find(rel)
     if not p:
         raise MissingRequirement(f"{mod[0]} is required, but {rel} wasn't found in your load order.\n"
-                                 f"Install and enable it from {mod[1]}")
+                                 f"Install and enable it from {mod[1]}"
+                                 + (" (LoversLab: adult/NSFW site)" if "loverslab.com" in mod[1] else ""))
     return p
 
 

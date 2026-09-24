@@ -20,7 +20,7 @@ MODES = [("smp", "SMP physics only", "Add [Predator] HP_Head SMP (lips, cheeks, 
          ("hphp", "High Poly Head+ only", "Convert HPH heads to HPH+ (sculpt carried over), no physics."),
          ("both", "HPH+ with SMP physics", "Convert to HPH+ and add SMP physics.")]
 REQUIREMENTS = [
-    (tool.PREDATOR[0], tool.PREDATOR[1], "required: LoversLab is the only place it may be downloaded"),
+    (tool.PREDATOR[0], tool.PREDATOR[1], "required: LoversLab only (NSFW site)"),
     (tool.HPHP[0], tool.HPHP[1], "required"),
     ("High Poly Head SE 1.4", "https://drive.google.com/drive/folders/1V_jcYzwTiKnSv8Dbv-7Z0hh9SWbkn6Bi", "required"),
     ("Faster HDT-SMP", "https://www.nexusmods.com/skyrimspecialedition/mods/57339", "required for physics"),

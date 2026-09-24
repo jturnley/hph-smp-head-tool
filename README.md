@@ -18,7 +18,7 @@ This tool contains **no files from either mod it builds on**. It reads them from
 
 | Mod | Where to get it |
 |---|---|
-| **[Predator] High Poly Head SMP - Lips and Throat** | **LoversLab only:** https://www.loverslab.com/files/file/37160-high-poly-head-smp-lips-and-throat/. Its author permits no other download source, so don't re-upload it or anything made from it. |
+| **[Predator] High Poly Head SMP - Lips and Throat** | **LoversLab only (NSFW: adult content site):** https://www.loverslab.com/files/file/37160-high-poly-head-smp-lips-and-throat/. Its author permits no other download source, so don't re-upload it or anything made from it. |
 | **High Poly Head+** | https://www.nexusmods.com/skyrimspecialedition/mods/165964 |
 | High Poly Head SE 1.4 | https://drive.google.com/drive/folders/1V_jcYzwTiKnSv8Dbv-7Z0hh9SWbkn6Bi |
 | Faster HDT-SMP | https://www.nexusmods.com/skyrimspecialedition/mods/57339 |
