@@ -22,6 +22,7 @@ This tool contains **no files from either mod it builds on**. It reads them from
 | **High Poly Head+** | https://www.nexusmods.com/skyrimspecialedition/mods/165964 |
 | High Poly Head SE 1.4 | https://drive.google.com/drive/folders/1V_jcYzwTiKnSv8Dbv-7Z0hh9SWbkn6Bi |
 | Faster HDT-SMP | https://www.nexusmods.com/skyrimspecialedition/mods/57339 |
+| SMP Fixes (required by the SMP head) | **LoversLab (NSFW: adult content site):** https://www.loverslab.com/files/file/47329-smp-fixes/ |
 | RaceMenu | https://www.nexusmods.com/skyrimspecialedition/mods/19080 |
 
 Both the SMP head and HPH+ are required even in the single-purpose modes. The tool uses the SMP head's reference mesh to recognise HPH heads, and HPH+'s mesh to recognise HPH+ heads.
