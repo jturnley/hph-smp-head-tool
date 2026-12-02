@@ -13,10 +13,12 @@ SMP_NAME = "HDT Skinned Mesh Physics Object"
 XML_REL = r"SKSE\Plugins\hdtSkinnedMeshConfigs\HP_Head SMP\HP_Head.xml"
 PREDATOR_REF_REL = r"CalienteTools\BodySlide\ShapeData\[Predator] High Poly Head (SMP)\femaleHead.nif"
 HPHP_NIF_REL = r"meshes\HPHP\head\femalehead.nif"
+VANILLA_NIF_REL = r"meshes\actors\character\character assets\femalehead.nif"
 HPHP_TRIS_REL = {"tri": r"meshes\HPHP\head\femalehead.tri",
                  "chargen": r"meshes\HPHP\head\femaleheadchargen.tri",
                  "race": r"meshes\HPHP\head\femaleheadraces.tri"}
 MAX_BONES_PER_VERT = 4
+HIDDEN = 0x1          # NiAVObject flag: not drawn
 
 pynifly = nifly = _pynifly_dir = None
 
@@ -56,7 +58,7 @@ class Topology:
         self.verts = np.asarray(verts, dtype=float)
         self.tris = tris
         self.tri_set = _canon_tris(tris)
-        self.uvs = np.asarray(uvs, dtype=float)
+        self.uvs = np.asarray(uvs, dtype=float) if uvs is not None else None
         self.weights, self.s2b, self.nodes, self.smp_string = weights, s2b, nodes, smp_string
         self.bones = list(weights) if weights else []
 
@@ -70,6 +72,8 @@ class Topology:
         return None
 
     def uv_diff(self, shape):
+        if self.uvs is None:          # a layout read from a .tri base, whose UVs are indexed per face
+            return 0.0
         return float(np.abs(np.asarray(shape.uvs) - self.uvs).sum(axis=1).max())
 
 
@@ -87,8 +91,12 @@ def load_predator(path, xml_rel=XML_REL):
 
 # ---------------------------------------------------------------- geometry
 
-def closest_on_mesh(points, verts, tris, k=24):
-    """(triangle index, barycentric weights, distance) of the closest surface point."""
+def closest_on_mesh(points, verts, tris, k=24, side=None, tie=1e-5):
+    """(triangle index, barycentric weights, distance) of the closest surface point.
+
+    `side`, one point per query point, breaks ties between triangles that are equally
+    close: the one closest to the side point wins. Without it, a point on a seam where two
+    surfaces touch (the closed lips of a head) lands on either surface at random."""
     cen = verts[tris].mean(axis=1)
     _, cand = cKDTree(cen).query(points, k=k)
     a, b, c = (verts[tris[cand][..., i]] for i in range(3))
@@ -96,9 +104,31 @@ def closest_on_mesh(points, verts, tris, k=24):
     bary = _closest_bary(p, a, b, c)
     q = bary[..., 0:1] * a + bary[..., 1:2] * b + bary[..., 2:3] * c
     d = np.linalg.norm(q - p, axis=2)
-    best = d.argmin(axis=1)
+    if side is not None:
+        s = side[:, None, :]
+        sb = _closest_bary(s, a, b, c)
+        ds = np.linalg.norm(sb[..., 0:1] * a + sb[..., 1:2] * b + sb[..., 2:3] * c - s, axis=2)
+        near = d <= d.min(axis=1, keepdims=True) + tie
+        best = np.where(near, ds, np.inf).argmin(axis=1)
+    else:
+        best = d.argmin(axis=1)
     rows = np.arange(len(points))
     return cand[rows, best], bary[rows, best], d[rows, best]
+
+
+def side_points(verts, tris, frac=0.25):
+    """Each vertex moved a little way into its own triangles: a point that is unambiguously
+    on the vertex's side of a seam, for closest_on_mesh's tie-break."""
+    cen = verts[tris].mean(axis=1)
+    acc = np.zeros_like(verts)
+    cnt = np.zeros(len(verts))
+    for i in range(3):
+        np.add.at(acc, tris[:, i], cen)
+        np.add.at(cnt, tris[:, i], 1)
+    has = cnt > 0
+    out = verts.copy()
+    out[has] += frac * (acc[has] / cnt[has, None] - verts[has])
+    return out
 
 
 def _closest_bary(p, a, b, c):
@@ -151,7 +181,9 @@ class HPHPlus:
     point on the HPH surface, for both the NPC's sculpt and the SMP weights."""
 
     def __init__(self, hphp_nif, hph: Topology):
-        s = pynifly.NifFile(str(hphp_nif)).shapes[0]
+        self._nif = pynifly.NifFile(str(hphp_nif))
+        s = self.frame = self._nif.shapes[0]           # HPH+'s model-space frame (transform, global-to-skin)
+        self.native_s2b = {b: s.get_shape_skin_to_bone(b) for b in s.bone_names}
         self.hph = hph
         self.P = np.asarray(s.verts, dtype=float)
         self.tris, self.uvs = s.tris, s.uvs
@@ -160,7 +192,10 @@ class HPHPlus:
         self.N = np.asarray(s.normals, dtype=float) if s.normals else None
         self.base_normals = welded_normals(self.P, np.asarray(self.tris))
         T = np.asarray(hph.tris)
-        tri, self.bary, self.dist = closest_on_mesh(self.P, hph.verts, T)
+        # The lips meet along a seam of coincident verts (upper lip / bottom lip copies), so
+        # tie-break by side, or lip-edge verts take the other lip's sculpt and weights.
+        tri, self.bary, self.dist = closest_on_mesh(self.P, hph.verts, T,
+                                                    side=side_points(self.P, np.asarray(self.tris)))
         self.corner = T[tri]
         # SMP weights interpolated from the HPH reference; where no helper bone reaches,
         # keep HPH+'s own Head/Spine2 weights.
@@ -187,14 +222,125 @@ class HPHPlus:
 
     def sculpt(self, head_verts, base_verts):
         """HPH+ vertex positions carrying the NPC's sculpt (offsets from its HPH base)."""
-        D = np.asarray(head_verts, dtype=float) - np.asarray(base_verts, dtype=float)
-        return self.P + (D[self.corner] * self.bary[..., None]).sum(axis=1)
+        return self.P + self.transfer(np.asarray(head_verts, dtype=float) - np.asarray(base_verts, dtype=float))
+
+    def transfer(self, deltas):
+        """Per-vertex offsets on HPH (a sculpt, or a TRI morph) carried over to HPH+."""
+        D = np.asarray(deltas, dtype=float)
+        return (D[self.corner] * self.bary[..., None]).sum(axis=1)
 
     def normals(self, verts):
         """HPH+'s authored normals, bent by how much the sculpt changed the surface."""
         base = self.N if self.N is not None else self.base_normals
         n = base + welded_normals(verts, np.asarray(self.tris)) - self.base_normals
         return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+
+
+class VanillaFit:
+    """High Poly Head+ fitted to the vanilla female head: each HPH+ vertex follows the
+    closest point on the vanilla surface, for the NPC's sculpt. SMP weights still come
+    from the HPH fit (HPHPlus), since they belong to HPH+'s own layout."""
+
+    def __init__(self, vanilla_nif, hp: HPHPlus):
+        s = pynifly.NifFile(str(vanilla_nif)).shapes[0]
+        self.hp = hp
+        self.topology = Topology("vanilla", s.verts, s.tris, s.uvs)
+        V, T = self.topology.verts, np.asarray(s.tris)
+        self.T, self.HT = T, np.asarray(hp.tris)
+        tri, self.bary, self.dist = closest_on_mesh(hp.P, V, T, side=side_points(hp.P, self.HT))
+        self.corner = T[tri]
+        # the other way: where each vanilla vertex lands on HPH+, for parts that sit on the skin
+        t2, self.back_bary, _ = closest_on_mesh(V, hp.P, self.HT, side=side_points(V, T))
+        self.back_corner = self.HT[t2]
+
+    def sculpt(self, head_verts, base_verts):
+        D = np.asarray(head_verts, dtype=float) - np.asarray(base_verts, dtype=float)
+        return self.hp.P + (D[self.corner] * self.bary[..., None]).sum(axis=1)
+
+    def conform(self, pts, head_verts, new_verts, radius=2.0):
+        """Move points that sit on or near the vanilla head (brows, hairlines, hair at the
+        scalp) by how far the head surface under them moved; the move fades out over
+        `radius` units from the skin, so long hair hanging free stays put."""
+        pts = np.asarray(pts, dtype=float)
+        head_verts = np.asarray(head_verts, dtype=float)
+        moved = (np.asarray(new_verts)[self.back_corner] * self.back_bary[..., None]).sum(axis=1) - head_verts
+        tri, bary, d = closest_on_mesh(pts, head_verts, self.T)
+        off = (moved[self.T[tri]] * bary[..., None]).sum(axis=1)
+        w = np.clip(1 - d / radius, 0, 1)[:, None]
+        return pts + w * off
+
+
+class CotrFit:
+    """A female head layout of its own (COtR, COtR HQ and the like) given [Predator]'s SMP
+    weights without touching its mesh: each base vertex takes the weights at the closest
+    point on the HPH reference surface. The head keeps its vertices, UVs, textures and
+    expression TRIs; only bones and weights are added. The base comes from the head part's
+    expression TRI, which has the same vertex order as every FaceGen head built on it."""
+
+    # Gate on how well the layout lines up with HPH where the helper bones act (game units).
+    MAX_MEDIAN, MAX_P95 = 0.15, 0.6
+
+    def __init__(self, name, verts, tris, hph: Topology):
+        V = np.asarray(verts, dtype=float)
+        tris = [tuple(int(i) for i in t) for t in tris]
+        own = np.asarray(tris)
+        T = np.asarray(hph.tris)
+        tri, bary, dist = closest_on_mesh(V, hph.verts, T, side=side_points(V, own))
+        corner = T[tri]
+        self.bones = list(hph.bones)
+        Wm = np.zeros((len(hph.verts), len(self.bones)))
+        for j, b in enumerate(self.bones):
+            for v, wt in hph.weights[b]:
+                Wm[v, j] = wt
+        self.W = (Wm[corner] * bary[..., None]).sum(axis=1)
+        smp = [j for j, b in enumerate(self.bones) if b not in ("NPC Head [Head]", "NPC Spine2 [Spn2]", "NPC Neck [Neck]")]
+        region = self.W[:, smp].sum(axis=1) > 0.05
+        self.mask = region
+        self.region = int(region.sum())
+        self.median = float(np.median(dist[region])) if region.any() else float("inf")
+        self.p95 = float(np.percentile(dist[region], 95)) if region.any() else float("inf")
+        self.ok = self.median <= self.MAX_MEDIAN and self.p95 <= self.MAX_P95
+        self.topology = Topology(name, V, tris, None, None, hph.s2b, hph.nodes, hph.smp_string)
+        self.topology.bones = self.bones
+        self.topology.fit = self
+
+    def summary(self):
+        return (f"{self.topology.name}: {len(self.topology.verts)} verts, {self.region} take SMP weights, "
+                f"gap to HPH median {self.median:.3f} / 95th pct {self.p95:.3f}"
+                + ("" if self.ok else f" (over the {self.MAX_MEDIAN}/{self.MAX_P95} limit, skipped)"))
+
+    # A head whose lips, nose and throat sit further than this from the base it was fitted on
+    # is left alone: a child's head sharing an adult layout (Refined Children sits ~120 units
+    # off), or a head in another frame. Adult sculpts measured 0.2-1.3.
+    MAX_HEAD_GAP = 3.0
+
+    def head_gap(self, head):
+        """Median distance (game units) between this head and the base, where the helper bones act."""
+        d = np.linalg.norm(np.asarray(head.verts, dtype=float)[self.mask] - self.topology.verts[self.mask], axis=1)
+        return float(np.median(d))
+
+    def topology_for(self, head):
+        """A copy of the layout carrying the SMP weights for one head: the fitted weights where
+        a helper bone reaches, the head's own Head/Spine2 skinning elsewhere."""
+        Wn = self.W.copy()
+        own = head.bone_weights
+        smp = [j for j, b in enumerate(self.bones) if b not in own]
+        native = Wn[:, smp].sum(axis=1) < 1e-3
+        nat = np.zeros_like(Wn)
+        for b, vw in own.items():
+            j = self.bones.index(b)
+            for v, wt in vw:
+                nat[v, j] = wt
+        Wn[native] = nat[native]
+        order = np.argsort(-Wn, axis=1)
+        Wn[np.arange(len(Wn))[:, None], order[:, MAX_BONES_PER_VERT:]] = 0
+        Wn /= np.maximum(Wn.sum(axis=1, keepdims=True), 1e-12)
+        t = Topology(self.topology.name, self.topology.verts, self.topology.tris, None,
+                     {b: [(int(v), float(Wn[v, j])) for v in np.nonzero(Wn[:, j] > 1e-4)[0]]
+                      for j, b in enumerate(self.bones)},
+                     self.topology.s2b, self.topology.nodes, self.topology.smp_string)
+        t.tri_set = self.topology.tri_set
+        return t
 
 
 # ---------------------------------------------------------------- nif helpers
@@ -246,11 +392,18 @@ def _read_slot(nif, shape, layer):
 
 
 def copy_shape(dst, src, parent, *, verts=None, tris=None, uvs=None, normals=None, weights=None, s2b=None,
-               partitions=None, partition_tris=None):
+               partitions=None, partition_tris=None, frame=None):
     """Recreate shape `src` in `dst`, optionally with new geometry and skinning. Keeps block
-    type, flags, shader, textures, alpha, skin instance type and partitions."""
+    type, flags, shader, textures, alpha, skin instance type and partitions. `frame`, a
+    shape whose transform and global-to-skin to use instead of src's."""
+    fr = frame or src
     none = pynifly.NODEID_NONE
+    bare = src.properties.shaderPropertyID == none
     props = src.properties.copy()
+    if bare:
+        # A shape with no shader (eye dummies and the like) draws nothing. The rebuild can't
+        # leave it without one, so it gets a default shader and the hidden flag instead.
+        props.flags |= HIDDEN
     for f in ("shaderPropertyID", "alphaPropertyID", "skinInstanceID", "controllerID", "collisionID"):
         setattr(props, f, none)
     props.extraDataCount = 0
@@ -263,14 +416,15 @@ def copy_shape(dst, src, parent, *, verts=None, tris=None, uvs=None, normals=Non
         # Model-space-normal shapes (FaceGen heads) store no vertex normals; keep it that way.
         (normals if normals is not None else src.normals) if src.properties.hasNormals else None,
         props=props, parent=parent)
-    new.transform = src.transform
-    new.shader._properties = src.shader.properties.copy()
-    new.shader.name = src.shader.name
-    new.save_shader_attributes()
-    for layer in range(9):
-        t = _read_slot(src.file, src, layer)
-        if t:
-            nifly.setShaderTextureSlot(dst._handle, new._handle, layer, t.encode("utf-8"))
+    new.transform = fr.transform
+    if not bare:
+        new.shader._properties = src.shader.properties.copy()
+        new.shader.name = src.shader.name
+        new.save_shader_attributes()
+        for layer in range(9):
+            t = _read_slot(src.file, src, layer)
+            if t:
+                nifly.setShaderTextureSlot(dst._handle, new._handle, layer, t.encode("utf-8"))
     if src.has_alpha_property:
         new._alpha = pynifly.NiAlphaProperty(file=dst, parent=new)
         new._alpha._properties = src.alpha_property.properties.copy()
@@ -281,8 +435,8 @@ def copy_shape(dst, src, parent, *, verts=None, tris=None, uvs=None, normals=Non
             weights = {b: sw.get(b, []) for b in src.bone_names}   # keep source bone order
         x = s2b or {}
         new.skin()
-        if src.has_global_to_skin:
-            new.set_global_to_skin(src.global_to_skin)
+        if fr.has_global_to_skin:
+            new.set_global_to_skin(fr.global_to_skin)
         for b in weights:
             new.add_bone(b)
         for b, vw in weights.items():
@@ -296,13 +450,52 @@ def copy_shape(dst, src, parent, *, verts=None, tris=None, uvs=None, normals=Non
     return new
 
 
-def convert_to_hphp(src_path, dst_path, hp: HPHPlus, base_verts, smp: bool):
-    """Write a copy of FaceGen nif `src_path` with its HPH head replaced by HPH+ (sculpt
-    carried over), with SMP skinning if `smp`. Returns the head shape name."""
+def _xf(t):
+    return np.array(list(t.translation) + [x for row in t.rotation for x in row] + [t.scale], dtype=float)
+
+
+HEAD_BONE = "NPC Head [Head]"
+
+
+class _BoneXf:
+    """A shape's skin-to-bone transform for one bone: bone = s * R @ v + t."""
+
+    def __init__(self, x):
+        self.t, self.R, self.s = x[:3], x[3:12].reshape(3, 3), x[12]
+
+    def to_bone(self, v):
+        return self.s * (np.asarray(v, dtype=float) @ self.R.T) + self.t
+
+    def from_bone(self, b):
+        return ((np.asarray(b, dtype=float) - self.t) @ self.R) / self.s
+
+
+def _bone_xf(shape, bone=HEAD_BONE):
+    """The shape's skin-to-bone transform for `bone`, or None if it isn't skinned to it."""
+    if not shape.has_skin_instance or bone not in shape.bone_names:
+        return None
+    return _BoneXf(_xf(shape.get_shape_skin_to_bone(bone)))
+
+
+def _to_model(t, verts):
+    """Shape-space vertices to model space, for a transform with no rotation (FaceGen
+    shapes carry at most a translation and scale). None if the transform rotates."""
+    x = _xf(t)
+    if not np.allclose(x[3:12], np.eye(3).ravel(), atol=1e-4):
+        return None
+    return np.asarray(verts, dtype=float) * x[12] + x[:3]
+
+
+def convert_to_hphp(src_path, dst_path, hp: HPHPlus, base_verts, smp: bool, vfit: "VanillaFit" = None,
+                    rename=None, conform=()):
+    """Write a copy of FaceGen nif `src_path` with its HPH head (or vanilla head, with
+    `vfit`) replaced by HPH+ (sculpt carried over), with SMP skinning if `smp`.
+    `rename` renames the head shape (it must match the NPC's head part editor ID);
+    shapes named in `conform` are moved with the skin under them. Returns the head shape name."""
     src = pynifly.NifFile(str(src_path))
-    head, topo = find_head(src, [hp.hph])
+    head, topo = find_head(src, [vfit.topology if vfit else hp.hph])
     if head is None:
-        raise ValueError("no HPH head")
+        raise ValueError("no vanilla head" if vfit else "no HPH head")
     root_extra = []
     for ed in src.rootNode.extra_data():
         if type(ed) is not pynifly.NiStringExtraData:
@@ -311,6 +504,8 @@ def convert_to_hphp(src_path, dst_path, hp: HPHPlus, base_verts, smp: bool):
     others = [s for n, s in root_extra if n == SMP_NAME and s != hp.hph.smp_string]
     if others:
         raise ValueError(f"already has another SMP config: {others[0]}")
+    if head.blockname == "NiTriShape":
+        raise ValueError("head is an old-format NiTriShape, which can't be rebuilt")
     dst = pynifly.NifFile()
     dst.initialize("SKYRIMSE", str(dst_path), root_type=type(src.rootNode).__name__, root_name=src.rootNode.name)
     dst.rootNode.flags = src.rootNode.flags
@@ -322,17 +517,38 @@ def convert_to_hphp(src_path, dst_path, hp: HPHPlus, base_verts, smp: bool):
         for name, parent, xf in hp.hph.nodes:
             if name not in made:
                 made[name] = dst.add_node(name, xf, made[parent])
-    sculpted = hp.sculpt(head.verts, base_verts)
+    head_verts, frame = head.verts, None
+    if vfit:
+        # Vanilla FaceGen shapes keep their vertices in the head bone's space, where HPH heads
+        # and the SMP reference are in model space. Go through the skin-to-head-bone
+        # transforms (what the game uses to place them), and write the head in HPH+'s frame.
+        src_x, ref_x = _bone_xf(head), _bone_xf(hp.frame)
+        if src_x is None or ref_x is None:
+            raise ValueError(f"head isn't skinned to {HEAD_BONE}; not converted")
+        head_verts = ref_x.from_bone(src_x.to_bone(head.verts))
+        frame = hp.frame
+    sculpted = (vfit or hp).sculpt(head_verts, base_verts)
     verts = [tuple(v) for v in sculpted]
+    conform = {c.lower() for c in conform}
     normals = [tuple(v) for v in hp.normals(sculpted)] if head.properties.hasNormals else None
     for s in src.shapes:
         if s.name == head.name:
             if smp:
                 w, x = hp.smp_weights, hp.hph.s2b
+            elif vfit:
+                w, x = hp.native_w, hp.native_s2b
             else:
                 w, x = hp.native_w, {b: head.get_shape_skin_to_bone(b) for b in hp.native_w}
-            copy_shape(dst, s, made[s.parent.name], verts=verts, tris=hp.tris, uvs=hp.uvs, normals=normals,
-                       weights=w, s2b=x, partitions=hp.partitions, partition_tris=hp.partition_tris)
+            new = copy_shape(dst, s, made[s.parent.name], verts=verts, tris=hp.tris, uvs=hp.uvs, normals=normals,
+                             weights=w, s2b=x, partitions=hp.partitions, partition_tris=hp.partition_tris,
+                             frame=frame)
+            if rename:
+                new.name = rename
+        elif vfit and s.name.lower() in conform and _bone_xf(s) is not None:
+            sx = _bone_xf(s)
+            pts = ref_x.from_bone(sx.to_bone(s.verts))                 # into the head's model space
+            moved = vfit.conform(pts, head_verts, sculpted)
+            copy_shape(dst, s, made[s.parent.name], verts=[tuple(v) for v in sx.from_bone(ref_x.to_bone(moved))])
         else:
             copy_shape(dst, s, made[s.parent.name])
     for name, value in root_extra:
@@ -340,7 +556,7 @@ def convert_to_hphp(src_path, dst_path, hp: HPHPlus, base_verts, smp: bool):
     if smp and hp.hph.smp_string not in [v for n, v in root_extra if n == SMP_NAME]:
         pynifly.NiStringExtraData.New(dst, name=SMP_NAME, string_value=hp.hph.smp_string, parent=dst.rootNode)
     dst.save()
-    return head.name
+    return rename or head.name
 
 
 def verify(path, topo: Topology, smp: bool):
@@ -350,6 +566,12 @@ def verify(path, topo: Topology, smp: bool):
     if head is None:
         return ["head not found after save"]
     problems = []
+    if topo.name == "HPH+":
+        # the head must sit where HPH+ sits, in the same frame as the skinning expects
+        off = np.abs(np.asarray(head.verts).mean(axis=0) - topo.verts.mean(axis=0)).max()
+        if off > 3 or (_to_model(head.transform, head.verts) is None
+                       or np.abs(_xf(head.transform)[:3]).max() > 1e-2):
+            problems.append(f"head out of HPH+'s frame (centre off by {off:.1f})")
     if smp:
         if topo.smp_string not in smp_strings(nif):
             problems.append("SMP extra data missing")

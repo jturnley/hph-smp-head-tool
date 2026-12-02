@@ -16,9 +16,13 @@ def norm(rel):
     return rel.replace("/", "\\").strip("\\").lower()
 
 
+BASE_ARCHIVES = ["Skyrim - Meshes0.bsa", "Skyrim - Meshes1.bsa"]
+
+
 class GameFiles:
-    def __init__(self, *, mo2=None, profile=None, data=None, exclude_mods=(), bsarch=None):
+    def __init__(self, *, mo2=None, profile=None, data=None, exclude_mods=(), bsarch=None, base_archives=False):
         self.bsarch = bsarch
+        self.base_archives = base_archives
         self._bsa_cache = {}
         if mo2:
             self._init_mo2(Path(mo2), profile, exclude_mods)
@@ -146,8 +150,14 @@ class GameFiles:
 
     # ------------------------------------------------------------------ archives
     def _find_bsas(self):
-        """BSAs the game loads through plugins, in load order (later wins)."""
+        """BSAs the game loads through plugins, in load order (later wins). With base_archives,
+        the base game's own mesh archives come first (vanilla NPC heads and head meshes)."""
         out = []
+        if self.base_archives:
+            for name in BASE_ARCHIVES:
+                p = self.find(name)
+                if p:
+                    out.append(p)
         for name, _ in self.plugins:
             stem = os.path.splitext(name)[0]
             for suffix in (".bsa", " - Textures.bsa"):
@@ -194,14 +204,14 @@ class BSA:
                 name = ""
                 if self.flags & 1:
                     ln = f.read(1)[0]
-                    name = f.read(ln).rstrip(b"\0").decode("cp1252")
+                    name = f.read(ln).rstrip(b"\0").decode("cp1252", errors="replace")
                 entries = [struct.unpack("<QII", f.read(16)) for _ in range(c)]
                 folders.append((name, entries))
             names = f.read(sum(counts) * 256).split(b"\0") if self.flags & 2 else []
         i = 0
         for folder, entries in folders:
             for _, size, offset in entries:
-                fname = names[i].decode("cp1252") if names else f"{i}"
+                fname = names[i].decode("cp1252", errors="replace") if names else f"{i}"
                 i += 1
                 self.files[norm(folder + "\\" + fname)] = (offset, size)
 

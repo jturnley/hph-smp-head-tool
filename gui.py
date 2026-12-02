@@ -13,6 +13,7 @@ from tkinter import filedialog, messagebox, ttk
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hph_smp_tool as tool
+from i18n import tr
 
 APP = "HPH SMP Head Tool"
 SETTINGS = Path(os.environ.get("APPDATA", Path.home())) / "hph_smp_tool.json"
@@ -63,7 +64,9 @@ class App(tk.Tk):
         self.exclude = tk.StringVar(value=s.get("exclude", ""))
         self.pynifly = tk.StringVar(value=s.get("pynifly", ""))
         self.bsarch = tk.StringVar(value=s.get("bsarch", ""))
-        self.lip_tune = tk.BooleanVar(value=s.get("lip_tune", True))
+        self.lip_tune = tk.BooleanVar(value=s.get("lip_tune", False))
+        self.deepfit = tk.StringVar(value=s.get("deepfit", "auto"))
+        self.vanilla = tk.BooleanVar(value=s.get("vanilla", False))
         self.dry_run = tk.BooleanVar(value=s.get("dry_run", False))
         self.report = None
 
@@ -116,10 +119,17 @@ class App(tk.Tk):
         self.path_row(af, 0, "PyNifly folder (optional)", self.pynifly, lambda: self.pick_dir(self.pynifly))
         self.path_row(af, 1, "BSArch.exe (optional)", self.bsarch,
                       lambda: self.pick_file(self.bsarch, [("BSArch", "*.exe")]))
-        ttk.Checkbutton(af, text="Calmer lip physics (recommended)", variable=self.lip_tune).grid(
+        ttk.Checkbutton(af, text="Contact lip physics (experimental; off keeps Predator's lips)", variable=self.lip_tune).grid(
             row=2, column=0, columnspan=2, sticky="w", padx=8)
+        ttk.Checkbutton(af, text="Also convert vanilla female heads (HPH+ modes; writes NPC override plugins)",
+                        variable=self.vanilla).grid(row=3, column=0, columnspan=2, sticky="w", padx=8)
         ttk.Checkbutton(af, text="Dry run: only report what would change", variable=self.dry_run).grid(
-            row=3, column=0, columnspan=2, sticky="w", padx=8)
+            row=4, column=0, columnspan=2, sticky="w", padx=8)
+        deepfit = ttk.Frame(af)
+        deepfit.grid(row=5, column=0, columnspan=2, sticky="w", padx=8)
+        ttk.Label(deepfit, text=tr("DeepFit moves the SMP mouth:")).pack(side="left")
+        for value, label in (("auto", tr("When it fits women's mouths")), ("on", tr("Always")), ("off", tr("Never"))):
+            ttk.Radiobutton(deepfit, text=label, value=value, variable=self.deepfit).pack(side="left", padx=(6, 0))
 
         # ---- run + log
         bf = ttk.Frame(root)
@@ -238,8 +248,11 @@ class App(tk.Tk):
             a += ["--pynifly", self.pynifly.get()]
         if self.bsarch.get():
             a += ["--bsarch", self.bsarch.get()]
-        if not self.lip_tune.get():
-            a.append("--no-lip-tune")
+        if self.lip_tune.get():
+            a.append("--lip-tune")
+        a += ["--deepfit", self.deepfit.get()]
+        if self.vanilla.get() and self.mode.get() != "smp":
+            a.append("--vanilla")
         if self.dry_run.get():
             a.append("--dry-run")
         return a
@@ -356,7 +369,8 @@ class App(tk.Tk):
 
     def save_settings(self):
         s = {k: getattr(self, k).get() for k in
-             ("mode", "source", "folder", "profile", "out", "exclude", "pynifly", "bsarch", "lip_tune", "dry_run")}
+             ("mode", "source", "folder", "profile", "out", "exclude", "pynifly", "bsarch", "lip_tune", "deepfit", "vanilla",
+              "dry_run")}
         try:
             SETTINGS.write_text(json.dumps(s, indent=1), encoding="utf-8")
         except OSError:
