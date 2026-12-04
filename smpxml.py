@@ -15,7 +15,8 @@ def patch(src, dst, shape_names, lip_tune=True, deepfit=False):
     """Write a copy of HP_Head.xml with a per-vertex-shape entry (cloned from 'FemaleHead')
     for each shape name not already listed. With deepfit, the mouth bones DeepFit drives are made
     kinematic (see DEEPFIT_BONES) and the lip tuning is skipped (it would make them physical again).
-    Returns (names added, lips tuned, bones handed to DeepFit)."""
+    Every lip constraint also stops at the teeth (see guard_teeth).
+    Returns (names added, lips tuned, bones handed to DeepFit, lip constraints stopped at the teeth)."""
     text, bom, nl = _read(src)
     m = re.search(r'([ \t]*)<per-vertex-shape name="FemaleHead">.*?</per-vertex-shape>', text, re.S)
     if not m:
@@ -32,9 +33,10 @@ def patch(src, dst, shape_names, lip_tune=True, deepfit=False):
     elif lip_tune and LIP_TEMPLATE not in text:
         text = widen_head_margin(text)
         text, tuned = tune_lips(text, nl), True
+    text, guarded = guard_teeth(text)
     with open(dst, "wb") as f:
         f.write((b"\xef\xbb\xbf" if bom else b"") + text.encode("utf-8"))
-    return added, tuned, handed
+    return added, tuned, handed, guarded
 
 
 # Lip constraints, in each lip bone's frame (y = forward, z = up, x = sideways). Predator allows
@@ -64,6 +66,38 @@ NOSE_CONSTRAINT = ((-0.3, -0.3, -0.5), (0.3, 0.3, 0.3), 0.15, (0, 0, -0.15), 90,
 # toward its equilibrium. Widened for shapes tagged HighPolyHead (the head itself) so contact
 # starts sooner and pushes harder before the spring wins the argument.
 HEAD_MARGIN = "0.15"
+
+
+# The teeth. Each lip bone's y axis points straight out of the mouth (checked on the FaceGen heads: the lip bones fan
+# outward from the centre, y forward, z up), and each sits about 0.3 units in front of its "Pre" anchor. At rest the
+# lips are only 0.05-0.3 units in front of the mouth mesh (teeth and gums), so any inward travel lets a lip swing
+# behind the teeth when the head jerks: Predator allows 0.1, the contact retune of 1.0.0 allowed 0.4. The mouth mesh
+# can't be used as a collider instead: the inner lip already touches it at rest, so SMP would push the lips all the
+# time. So the lips get a hard stop at their rest depth: linearLowerLimit y = 0. They still move outward, up, down and
+# sideways; contact from outside can't push them past their rest position, which is what a closed mouth does anyway.
+LIP_CONSTRAINT_NAMES = re.compile(r"(?:Upper|Bottom|Corner)?Lips\.Bones\.Constraint")
+
+
+def guard_teeth(text):
+    """Stop every lip constraint's inward travel at the rest position (y lower limit 0). Returns (text, number of
+    constraint defaults changed). Idempotent."""
+    count = 0
+
+    def stop(m):
+        nonlocal count
+        block = m.group(0)
+        def clamp(lim):
+            nonlocal count
+            y = float(lim.group(2))
+            if y >= 0:
+                return lim.group(0)
+            count += 1
+            return f'{lim.group(1)}0{lim.group(3)}'
+        return re.sub(r'(<linearLowerLimit x="[^"]*" y=")([^"]*)(")', clamp, block, count=1)
+
+    text = re.sub(r'<generic-constraint-default name="([^"]*)">.*?</generic-constraint-default>',
+                  lambda m: stop(m) if LIP_CONSTRAINT_NAMES.fullmatch(m.group(1)) else m.group(0), text, flags=re.S)
+    return text, count
 
 
 # DeepFit (an SKSE plugin: github.com/nicklo8382-sys/DeepFit) moves these bones itself, every frame of an oral scene,

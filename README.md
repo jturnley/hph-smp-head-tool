@@ -145,6 +145,8 @@ In `smp` and `both` modes the tool also gives SMP physics to female heads on oth
 
 By default the tool keeps Predator's lip physics exactly as shipped. **Contact lip physics** (`--lip-tune`) is an experimental retune: Predator lets each lip move only about 0.1 units and rests the upper lip slightly open, and the retune gives the lips several times the travel and softer springs, with the upper and bottom lips resting slightly towards each other so they close onto whatever is in the mouth. Nose, cheeks and throat keep the original settings either way. The retune hasn't been tuned to satisfaction in game yet, so leave it off unless you want to experiment.
 
+**The lips stop at the teeth**, with or without the retune. The lips rest only a fraction of a unit in front of the teeth, so any inward travel lets them swing behind the teeth when the head jerks, which looks like a skull grin. The tool gives every lip a hard stop at its rest depth: lips still move outward, up, down and sideways, but never into the mouth. (The teeth can't be made a collision object instead: the inner lip touches them at rest, so physics would push the lips constantly.) With DeepFit moving the lips, none of this applies: physics doesn't move them at all.
+
 Lip contact needs a collision config on the other mesh that doesn't exclude the `HighPolyHead` tag. PPA (Penetration Physics) and GT Softbody both work. After editing `HP_Head.xml` by hand, type `smp reset` in the console to reload it.
 
 ## Don't redistribute the output

@@ -33,7 +33,7 @@ import smpxml
 import trifile
 from i18n import tr
 
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 
 FACEGEOM = r"meshes\actors\character\facegendata\facegeom"
 FACEGENMORPHS = r"meshes\actors\character\facegenmorphs"
@@ -528,8 +528,10 @@ def run(a, g, out, predator, xml_src, hphp_nif, source, origin, pyn_dir, t0, van
         dst = out / heads.XML_REL
         dst.parent.mkdir(parents=True, exist_ok=True)
         deepfit, why = deepfit_wanted(g, a.deepfit)
-        added, tuned, handed = smpxml.patch(xml_src, dst, smp_names, lip_tune=a.lip_tune, deepfit=deepfit)
+        added, tuned, handed, guarded = smpxml.patch(xml_src, dst, smp_names, lip_tune=a.lip_tune, deepfit=deepfit)
         notes.append(f"HP_Head.xml: {len(added)} head shape names registered" + (", lips tuned" if tuned else ""))
+        if guarded and not handed:
+            notes.append(tr("HP_Head.xml: the lips stop at the teeth; physics can't swing them into the mouth."))
         if why:
             notes.append(why)
         if handed:

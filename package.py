@@ -2,6 +2,7 @@
 
   HPH SMP Head Tool/HPH SMP Head Tool.exe
   HPH SMP Head Tool/README.md
+  HPH SMP Head Tool/CHANGELOG.md
   HPH_SMP_Head_Tool_YOU_CAN_DELETE_THIS_FILE.ini   <- a root file mod managers accept as valid mod data
 """
 import os
@@ -26,6 +27,7 @@ def main():
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(EXE, f"{NAME}/{NAME}.exe")
         z.write(os.path.join(HERE, "README.md"), f"{NAME}/README.md")
+        z.write(os.path.join(HERE, "CHANGELOG.md"), f"{NAME}/CHANGELOG.md")
         z.writestr(MARKER, MARKER_TEXT)
     print(f"packaged: {out}")
 
