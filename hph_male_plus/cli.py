@@ -97,6 +97,9 @@ def _facegen(a, mo2, out, res):
         print(trn("{n} male FaceGen head was converted to the male HPH+ head.",
                   "{n} male FaceGen heads were converted to the male HPH+ head.", fr.converted)
               .format(n=fr.converted))
+    if fr.vanilla:          # of the converted heads: say so before the lines about heads left alone
+        print(trn("Of these, {n} head was on the game's own male head.",
+                  "Of these, {n} heads were on the game's own male head.", fr.vanilla).format(n=fr.vanilla))
     skipped = {}
     for (action, why), n in fr.counts.items():
         if action == "-":
@@ -105,9 +108,6 @@ def _facegen(a, mo2, out, res):
             skipped["error"] = skipped.get("error", 0) + n
     for why, n in sorted(skipped.items()):
         print(_skip_line(why, n))
-    if fr.vanilla:
-        print(trn("{n} of them was on the game's own male head.", "{n} of them were on the game's own male head.",
-                  fr.vanilla).format(n=fr.vanilla))
     if fr.npc_plugins:
         print(trn("{n} NPC override plugin gives those NPCs the male HPH+ head part (named \"HPHP Male Heads - "
                   "<plugin>.esp\").",

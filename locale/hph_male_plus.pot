@@ -225,9 +225,9 @@ msgid_plural "{n} male FaceGen heads were converted to the male HPH+ head."
 msgstr[0] ""
 msgstr[1] ""
 
-#: hph_male_plus/cli.py:109
-msgid "{n} of them was on the game's own male head."
-msgid_plural "{n} of them were on the game's own male head."
+#: hph_male_plus/cli.py:101
+msgid "Of these, {n} head was on the game's own male head."
+msgid_plural "Of these, {n} heads were on the game's own male head."
 msgstr[0] ""
 msgstr[1] ""
 

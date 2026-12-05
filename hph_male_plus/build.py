@@ -42,9 +42,9 @@ def _heads():
     return heads
 
 
-def write_nif(path, p_head, m_head, verts, weights):
-    """The new head: HPH male's shape settings (block type, shader, male textures, skin frame) with HPH+'s topology,
-    UVs and partitions, and the fitted vertices."""
+def write_nif(path, p_head, m_head, verts, weights, uvs):
+    """The new head: HPH male's shape settings (block type, shader, male textures, skin frame) with HPH+'s topology
+    and partitions, the fitted vertices, and HPH+'s UVs moved onto HPH male's layout (fit.male_uvs)."""
     h = _heads()
     src = m_head.nif
     dst = h.pynifly.NifFile()
@@ -57,7 +57,7 @@ def write_nif(path, p_head, m_head, verts, weights):
     ms = m_head.shape
     s2b = {b: ms.get_shape_skin_to_bone(b) for b in ms.bone_names}
     ps = p_head.shape
-    new = h.copy_shape(dst, ms, made[ms.parent.name], verts=[tuple(v) for v in verts], tris=ps.tris, uvs=ps.uvs,
+    new = h.copy_shape(dst, ms, made[ms.parent.name], verts=[tuple(v) for v in verts], tris=ps.tris, uvs=[tuple(u) for u in uvs],
                        weights=weights, s2b=s2b, partitions=ps.partitions, partition_tris=ps.partition_tris)
     new.name = SHAPE_NAME
     dst.save()
@@ -139,7 +139,7 @@ def generate(mo2, profile, out, *, dry_run=False, pynifly=None, exclude=(), sett
         # Nothing goes into `out`, but a dry FaceGen run still needs the head to measure against.
         tmp = Path(tempfile.mkdtemp(prefix="hph_male_plus_dry_"))
         res.dry_head = tmp / Path(MALE_NIF).name
-        write_nif(res.dry_head, P, M, r.verts, weights)
+        write_nif(res.dry_head, P, M, r.verts, weights, r.uvs)
         return res
     out = Path(out)
     check_out(out)
@@ -148,7 +148,7 @@ def generate(mo2, profile, out, *, dry_run=False, pynifly=None, exclude=(), sett
     tf = morphs._trifile()
     nif_path = out / MALE_NIF
     nif_path.parent.mkdir(parents=True, exist_ok=True)
-    write_nif(nif_path, P, M, r.verts, weights)
+    write_nif(nif_path, P, M, r.verts, weights, r.uvs)
     problems = verify_nif(nif_path, len(P.mesh.verts), len(P.mesh.tris))
     res.stats["nif problems"] = len(problems)
     for rel, tri in tris.items():
