@@ -187,9 +187,6 @@ class Window(QMainWindow):
         self.pynifly = PathField(tr("The copy that comes with this tool"))
         adv.add(field_row(tr("PyNifly folder"), self.pynifly,
                           tr("Only to use another PyNifly: its io_scene_nifly folder.")))
-        self.bsarch = PathField(tr("Not needed"), file_filter="BSArch (*.exe)")
-        adv.add(field_row(tr("BSArch.exe"), self.bsarch,
-                          tr("Reads compressed archives if the built-in reader can't.")))
         self.workers = QSpinBox()
         self.workers.setRange(1, max(1, os.cpu_count() or 4))
         self.workers.setFixedWidth(110)
@@ -215,9 +212,6 @@ class Window(QMainWindow):
         self.w_cotr = c.add(OptionRow(
             tr("Physics for heads on other layouts"),
             tr("Female heads on COtR and similar layouts get physics on their own mesh.")))
-        self.w_lip = c.add(OptionRow(
-            tr("Contact lip physics (experimental)"),
-            tr("Retunes the lips to follow contact. Off keeps [Predator]'s own lip physics.")))
         df = c.add(QWidget())
         dl = QHBoxLayout(df)
         dl.setContentsMargins(56, 4, 0, 4)
@@ -426,7 +420,6 @@ class Window(QMainWindow):
         smp = w and self.w_smp.isChecked()
         self.w_vanilla.setEnabled(conv)
         self.w_cotr.setEnabled(smp)
-        self.w_lip.setEnabled(smp)
         self.df_label.setEnabled(smp)
         self.deepfit.setEnabled(smp)
         if f and f.deepfit == "all":
@@ -482,11 +475,7 @@ class Window(QMainWindow):
         if women:
             mode = ("both" if self.w_smp.isChecked() else "hphp") if self.w_convert.isChecked() else "smp"
             a = [mode, *src, "--out", self.out_dir.text(), *common]
-            if self.bsarch.text():
-                a += ["--bsarch", self.bsarch.text()]
             if self.w_smp.isChecked():
-                if self.w_lip.isChecked():
-                    a.append("--lip-tune")
                 if not self.w_cotr.isChecked():
                     a.append("--no-cotr")
                 a += ["--deepfit", self.deepfit.currentData()]
@@ -624,8 +613,10 @@ class Window(QMainWindow):
             notes.append(tr("Install or enable the output mod in your mod manager, below High Poly Head and your NPC "
                             "mods, so its heads win."))
             if "men" in self.ran_jobs:
-                notes.append(tr("Enable HPHP Male.esp, and every 'HPHP Male Heads' plugin if there are any, after "
-                                "every other plugin."))
+                notes.append(tr("Enable HPHP Male.esp, and every 'HPHP Male Heads' and 'HPHP Female Heads' plugin "
+                                "there is, after every other plugin."))
+            elif "women" in self.ran_jobs:
+                notes.append(tr("Enable every 'HPHP Female Heads' plugin there is, after every other plugin."))
             notes.append(tr("Then run PGPatcher again, so it patches the new heads."))
         self.result.title.setText(tr("Done"))
         self.result.text.setText("\n".join(notes))
@@ -663,7 +654,6 @@ class Window(QMainWindow):
         # otherwise the default, HPHP_Tool_Output, is filled in once the setup is read
         self.exclude.setText(s.get("exclude", ""))
         self.pynifly.setText(s.get("pynifly", ""))
-        self.bsarch.setText(s.get("bsarch", ""))
         self.workers.setValue(int(s.get("workers", max(1, min(16, (os.cpu_count() or 4) - 2)))))
         old_mode = s.get("mode", "both")
         self.w_on.setChecked(s.get("women_on", True))
@@ -671,7 +661,6 @@ class Window(QMainWindow):
         self.w_smp.setChecked(s.get("w_smp", old_mode in ("smp", "both")))
         self.w_vanilla.setChecked(s.get("w_vanilla", s.get("vanilla", False)))
         self.w_cotr.setChecked(s.get("w_cotr", True))
-        self.w_lip.setChecked(s.get("w_lip", s.get("lip_tune", False)))
         i = self.deepfit.findData(s.get("deepfit", "auto"))
         self.deepfit.setCurrentIndex(max(0, i))
         self.m_on.setChecked(s.get("men_on", True))
@@ -711,10 +700,10 @@ class Window(QMainWindow):
         s = {"source": "mo2" if self.is_mo2() else "data", "folder": self.folder.text(),
              "profile": self.profile.currentText(), "output": self.out_dir.text(),
              "exclude": self.exclude.text(), "pynifly": self.pynifly.text(),
-             "bsarch": self.bsarch.text(), "workers": self.workers.value(), "women_on": self.w_on.isChecked(),
+             "workers": self.workers.value(), "women_on": self.w_on.isChecked(),
              "w_convert": self.w_convert.isChecked(), "w_smp": self.w_smp.isChecked(),
              "w_vanilla": self.w_vanilla.isChecked(), "w_cotr": self.w_cotr.isChecked(),
-             "w_lip": self.w_lip.isChecked(), "deepfit": self.deepfit.currentData(),
+             "deepfit": self.deepfit.currentData(),
              "men_on": self.m_on.isChecked(), "m_npcs": self.m_npcs.isChecked(),
              "m_vanilla": self.m_vanilla.isChecked(), "m_smp": self.m_smp.isChecked(),
              "dry_run": self.dry.isChecked()}

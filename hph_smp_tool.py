@@ -30,9 +30,10 @@ import headparts
 import heads
 import npcs
 import outdir
+import progress
 import smpxml
 import trifile
-from i18n import tr
+from i18n import tr, trn
 
 __version__ = "2.0.0"
 
@@ -42,6 +43,8 @@ HPHP_MORPHS_INI = FACEGENMORPHS + r"\HPHP.esp\morphs.ini"
 STAMP = "hph_smp_tool.stamp"
 OUTPUT_MOD = outdir.DEFAULT_NAME       # default MO2 output mod, like PGPatcher's; the men's side writes here too
 MALE_STAMP = outdir.MARKERS["men"]     # the men's side marks the output too
+# The --vanilla override plugins; the men's side writes "HPHP Male Heads - <plugin>.esp" (before 2.0.0: "HPHP Heads - ")
+NPC_PLUGIN_PREFIX = "HPHP Female Heads - "
 
 # ---------------------------------------------------------------- worker side
 
@@ -117,37 +120,40 @@ def _process(task):
 # ---------------------------------------------------------------- main side
 
 def parse_args(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("mode", choices=["smp", "hphp", "both"])
+    ap = argparse.ArgumentParser(description=tr("Upgrades women's NPC FaceGen heads built on High Poly Head. It reads "
+                                                "your load order, never changes an existing file, and writes an "
+                                                "output mod and a report."))
+    ap.add_argument("mode", choices=["smp", "hphp", "both"],
+                    help=tr("smp: add [Predator]'s HP_Head SMP physics. hphp: convert the heads to High Poly Head+. "
+                            "both: convert them and add physics."))
     src = ap.add_mutually_exclusive_group(required=True)
-    src.add_argument("--mo2", help="Mod Organizer 2 instance folder (the one with ModOrganizer.ini)")
-    src.add_argument("--data", help="Skyrim Data folder (Vortex / manual installs)")
-    ap.add_argument("--profile", help="MO2 profile (default: the selected one)")
-    ap.add_argument("--out", help=f"output folder (default with --mo2: <mods folder>\\{OUTPUT_MOD})")
-    ap.add_argument("--exclude", action="append", default=[], help="ignore MO2 mods whose name starts with this")
-    ap.add_argument("--only", help="only process FaceGeom paths containing this text (for testing)")
-    ap.add_argument("--pynifly", help="PyNifly's io_scene_nifly folder (default: find it in Blender)")
-    ap.add_argument("--bsarch", help="BSArch.exe, used for compressed BSAs if the lz4 package is missing")
-    lip = ap.add_mutually_exclusive_group()
-    lip.add_argument("--lip-tune", action="store_true",
-                     help="experimental: retune the lips to follow contact (default: Predator's original lip physics)")
-    lip.add_argument("--no-lip-tune", action="store_true", help=argparse.SUPPRESS)   # the default; kept for old scripts
+    src.add_argument("--mo2", help=tr("The Mod Organizer 2 folder, the one that holds ModOrganizer.ini."))
+    src.add_argument("--data", help=tr("The Skyrim Data folder, for Vortex or a manual install."))
+    ap.add_argument("--profile", help=tr("The MO2 profile. Default: the one selected in MO2."))
+    ap.add_argument("--out", help=tr("The output mod folder. Default with --mo2: <MO2>\\mods\\{name}.")
+                    .format(name=OUTPUT_MOD))
+    ap.add_argument("--exclude", action="append", default=[],
+                    help=tr("Ignore MO2 mods whose names start with this text."))
+    ap.add_argument("--only", help=tr("Only process FaceGen files whose path contains this text (for testing)."))
+    ap.add_argument("--pynifly", help=tr("PyNifly's io_scene_nifly folder. Default: the copy that comes with the "
+                                         "tool."))
     ap.add_argument("--deepfit", choices=["auto", "on", "off"], default="auto",
-                    help="hand the SMP heads' lips, throat and cheeks to DeepFit, which moves them itself (auto: when "
-                         "DeepFit is installed and fits women's mouths too, its \"MalesOnly = 0\")")
+                    help=tr("Let DeepFit move the physics heads' lips, throat and cheeks itself. auto: when DeepFit "
+                            "is installed and fits women's mouths too (MalesOnly = 0)."))
     ap.add_argument("--vanilla", action="store_true",
-                    help="hphp/both: also convert vanilla female heads (human, elf, orc), writing override "
-                         "plugins that give those NPCs High Poly Head+'s head part")
+                    help=tr("hphp and both: also convert NPCs on the game's own female head (human, elf and orc "
+                            "races), through override plugins that give them High Poly Head+'s head part."))
     ap.add_argument("--no-cotr", action="store_true",
-                    help="smp/both: leave heads on other layouts (COtR, COtR HQ, ...) alone instead of "
-                         "giving female ones SMP weights on their own mesh")
-    ap.add_argument("--dry-run", action="store_true", help="classify and report only; write no meshes")
+                    help=tr("smp and both: leave heads on other head meshes (COtR, COtR HQ and others) alone, "
+                            "instead of giving the female ones physics on their own mesh."))
+    ap.add_argument("--dry-run", action="store_true", help=tr("Sort the heads and write the report only; no "
+                                                              "meshes are written."))
     ap.add_argument("--morphs-only", action="store_true",
-                    help="update an existing output's morph extensions only (MuFacialExpressionExtended files, e.g. "
-                         "DeepFit's or PPA's mouth morphs, installed after the last run): their morphs are carried "
-                         "over to the HPH+ head parts the output already has. No head is rebuilt, so PGPatcher's "
-                         "output may stay enabled."),
-    ap.add_argument("--workers", type=int, default=max(1, min(16, (os.cpu_count() or 4) - 2)))
+                    help=tr("Only update an existing output's morph extensions (MuFacialExpressionExtended files, "
+                            "such as DeepFit's or PPA's mouth morphs, installed after the last run). No head is "
+                            "rebuilt, so PGPatcher's output may stay enabled."))
+    ap.add_argument("--workers", type=int, default=max(1, min(16, (os.cpu_count() or 4) - 2)),
+                    help=tr("How many heads to work on at once."))
     return ap.parse_args(argv)
 
 
@@ -286,9 +292,12 @@ def require(g, rel, mod):
     never shipped with this tool."""
     p = g.find(rel)
     if not p:
-        raise MissingRequirement(f"{mod[0]} is required, but {rel} wasn't found in your load order.\n"
-                                 f"Install and enable it from {mod[1]}"
-                                 + (" (LoversLab: adult/NSFW site)" if "loverslab.com" in mod[1] else ""))
+        if "loverslab.com" in mod[1]:
+            raise MissingRequirement(tr("{mod} is required, but {path} wasn't found in your load order.\n"
+                                        "Install and enable it from {url} (LoversLab, an adult site).")
+                                     .format(mod=mod[0], path=rel, url=mod[1]))
+        raise MissingRequirement(tr("{mod} is required, but {path} wasn't found in your load order.\n"
+                                    "Install and enable it from {url}").format(mod=mod[0], path=rel, url=mod[1]))
     return p
 
 
@@ -296,11 +305,11 @@ def main(argv=None):
     a = parse_args(argv)
     t0 = time.time()
     if not a.out and not a.mo2:
-        raise ToolError("--out is required with --data")
+        raise ToolError(tr("--out is needed with --data: choose a folder for the output mod."))
     excl = [OUTPUT_MOD, *outdir.LEGACY_NAMES] + ([Path(a.out).name] if a.out else []) + a.exclude
     a.vanilla = a.vanilla and a.mode != "smp"
-    g = gamefiles.GameFiles(mo2=a.mo2, profile=a.profile, data=a.data, exclude_mods=excl, bsarch=a.bsarch,
-                            base_archives=a.vanilla)
+    print(tr("Reading the load order…"))
+    g = gamefiles.GameFiles(mo2=a.mo2, profile=a.profile, data=a.data, exclude_mods=excl, base_archives=a.vanilla)
     out = Path(a.out).resolve() if a.out else g.mods_dir / OUTPUT_MOD
     if a.morphs_only:
         return morphs_only(a, g, out)
@@ -308,8 +317,8 @@ def main(argv=None):
     try:
         pyn_dir = heads.load_pynifly(a.pynifly)
     except FileNotFoundError as e:
-        raise MissingRequirement(f"{e}\nGet it from {PYNIFLY[1]}")
-    print(f"PyNifly: {pyn_dir}")
+        raise MissingRequirement(tr("PyNifly wasn't found at {path}.\nGet it from {url}")
+                                 .format(path=e, url=PYNIFLY[1]))
     if a.mode == "hphp":
         # Physics isn't wanted, so [Predator]'s head is only the HPH reference: High Poly Head's own female head
         # serves when [Predator] isn't installed.
@@ -325,9 +334,9 @@ def main(argv=None):
     for rel in heads.HPHP_TRIS_REL.values():
         require(g, rel, HPHP)
     if a.mode != "smp" and not any(n.lower() == "expressive facegen morphs.esl" for n, _ in g.plugins):
-        print(f"WARNING: {EFM[0]} isn't active. High Poly Head+'s expression morphs are built for it "
-              f"(and Expressive Facial Animation); get it from {EFM[1]}")
-    print(f"{len(g.plugins)} active plugins, {len(g.bsas)} plugin BSAs")
+        print(tr("Warning: {mod} isn't active. High Poly Head+'s expression morphs are built for it (and for "
+                 "Expressive Facial Animation); get it from {url}").format(mod=EFM[0], url=EFM[1]))
+    print(progress.plugins_line(len(g.plugins)))
     before = prepare_out(out, a.dry_run)
 
     # ---- gather FaceGen heads (loose files win over archives)
@@ -345,12 +354,13 @@ def main(argv=None):
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(g.read_archived(bsa, k))
         source[k], origin[k] = p, f"{Path(bsa).name} (archive)"
-    print(f"{len(loose)} loose + {len(archived)} archived FaceGen heads")
+    print(progress.found_line(len(loose) + len(archived)))
     vanilla_nif = None
     if a.vanilla:
         raw = _read_any(g, heads.VANILLA_NIF_REL)
         if raw is None:
-            raise ToolError(f"--vanilla: {heads.VANILLA_NIF_REL} wasn't found (Skyrim - Meshes0.bsa)")
+            raise ToolError(tr("--vanilla needs the game's female head mesh, but {path} wasn't found in the game's "
+                               "archives.").format(path=heads.VANILLA_NIF_REL))
         vanilla_nif = stage / "vanilla" / "femalehead.nif"
         vanilla_nif.parent.mkdir(parents=True)
         vanilla_nif.write_bytes(raw)
@@ -375,7 +385,8 @@ def morphs_only(a, g, out):
     try:
         pyn_dir = heads.load_pynifly(a.pynifly)
     except FileNotFoundError as e:
-        raise MissingRequirement(f"{e}\nGet it from {PYNIFLY[1]}")
+        raise MissingRequirement(tr("PyNifly wasn't found at {path}.\nGet it from {url}")
+                                 .format(path=e, url=PYNIFLY[1]))
     predator = g.find(heads.PREDATOR_REF_REL) or hph_reference(g)
     hphp_nif = require(g, heads.HPHP_NIF_REL, HPHP)
     for rel in heads.HPHP_TRIS_REL.values():
@@ -485,8 +496,9 @@ def find_cotr_layouts(g, stage, predator, hphp_nif):
         nm = L["name"] if L["name"] not in out else f"{L['name']}b"
         out[nm] = {"base": str(L["base"]), "female": L["female"], "male": L["male"]}
     if out:
-        print(f"other head layouts with female head parts: "
-              + ", ".join(f"{k} ({len(v['female'])} female / {len(v['male'])} male head parts)" for k, v in out.items()))
+        print(trn("Found {n} other head mesh with female head parts (such as COtR); those heads get physics on their "
+                  "own mesh.", "Found {n} other head meshes with female head parts (such as COtR); those heads get "
+                  "physics on their own mesh.", len(out)).format(n=len(out)))
     return out
 
 
@@ -496,12 +508,13 @@ def run(a, g, out, predator, xml_src, hphp_nif, source, origin, pyn_dir, t0, van
     init = (pyn_dir, str(predator), str(hphp_nif) if hphp_nif else None, str(vanilla_nif) if vanilla_nif else None,
             tuple((k, v["base"]) for k, v in cotr.items()))
     with ProcessPoolExecutor(a.workers, initializer=_init, initargs=init) as ex:
-        info = {r["key"]: r for r in ex.map(_classify, sorted(source.items()), chunksize=32)}
-        print(f"classified in {time.time() - t0:.0f}s")
+        tick = progress.Ticker(len(source), progress.checked_line)
+        info = {}
+        for r in ex.map(_classify, sorted(source.items()), chunksize=32):
+            info[r["key"]] = r
+            tick.step()
 
         _init(*init)   # for the main process
-        for fit in W["cotr"]:
-            print("  " + fit.summary())
         our_xml = W["hph"].smp_string
         action, reason = {}, {}
         vanilla = set()         # FaceGen keys converted from the vanilla head
@@ -565,7 +578,13 @@ def run(a, g, out, predator, xml_src, hphp_nif, source, origin, pyn_dir, t0, van
         for k, why in {**kids, **orphans}.items():
             action[k], reason[k] = None, why
         vanilla -= set(kids) | set(orphans)
-        print(f"{len(kids)} child heads and {len(orphans)} FaceGen files with no NPC record left alone")
+        if kids:
+            print(trn("{n} child's head is left alone.", "{n} children's heads are left alone.", len(kids))
+                  .format(n=len(kids)))
+        if orphans:
+            print(trn("{n} FaceGen file has no NPC record behind it and is left alone.",
+                      "{n} FaceGen files have no NPC record behind them and are left alone.", len(orphans))
+                  .format(n=len(orphans)))
 
         # ---- HPH+ conversion: group heads by the head-part files they share
         base, groups, hp_recs = {}, {}, {}
@@ -579,47 +598,58 @@ def run(a, g, out, predator, xml_src, hphp_nif, source, origin, pyn_dir, t0, van
         # ---- process, then fall back any head part group with a failure
         results = {}
         pending = [k for k, v in action.items() if v]
+        if pending and not a.dry_run:
+            print(progress.converting_line(len(pending)))
         while pending and not a.dry_run:
             tasks = [(k, action[k], str(source[k]), str(out / k),
                       van[k]["base"] if k in van else base.get(info[k]["head"].lower()),
                       {"rename": van[k]["rename"], "conform": van[k]["conform"]} if k in van else None)
                      for k in pending]
             failed_groups = set()
+            tick = progress.Ticker(len(tasks), progress.converted_line)
             for k, status, detail in ex.map(_process, tasks, chunksize=8):
                 results[k] = (status, detail)
                 if status != "ok" and action[k].startswith("hphp") and k not in van:
                     failed_groups.add(groups[info[k]["head"].lower()])
+                tick.step()
             pending = []
             if failed_groups:
                 pending = fall_back(failed_groups, groups, info, action, reason, results, out, a.mode, smp_action)
-                print(f"{len(failed_groups)} head part group(s) fell back after errors; redoing {len(pending)} heads")
+                print(trn("A head failed, so the heads sharing its head part files stay on High Poly Head. Redoing "
+                          "{n} head with physics only…", "A head failed, so the heads sharing its head part files "
+                          "stay on High Poly Head. Redoing {n} heads with physics only…", len(pending))
+                      .format(n=len(pending)) if pending else
+                      tr("A head failed, so the heads sharing its head part files stay on High Poly Head."))
         converted = {info[k]["head"].lower() for k, v in action.items()
                      if v and v.startswith("hphp") and k not in van and results.get(k, ("ok",))[0] == "ok"}
 
-    # ---- head part files, morphs.ini, XML, NPC override plugins
-    notes = []
+    # ---- head part files, morphs.ini, XML, NPC override plugins (each step's notes are shown as it finishes)
+    def say(lines):
+        for line in lines:
+            print(line)
+
     if heads_mode and not a.dry_run and converted:
-        notes += write_head_parts(g, out, converted, groups, hp_recs)
+        print(tr("Switching the converted heads' head parts to HPH+…"))
+        say(write_head_parts(g, out, converted, groups, hp_recs))
     smp_names = sorted({van[k]["rename"] if k in van else info[k]["head"] for k, v in action.items()
                         if v in ("smp", "hphp+smp") and results.get(k, ("",))[0] == "ok"})
     if van:
         done = [k for k in van if action.get(k) and results.get(k, ("ok" if a.dry_run else "",))[0] == "ok"]
-        notes += write_npc_plugins(out, van, done, results, a.dry_run)
+        say(write_npc_plugins(out, van, done, results, a.dry_run))
     if smp_names and not a.dry_run:
         dst = out / heads.XML_REL
         dst.parent.mkdir(parents=True, exist_ok=True)
         deepfit, why = deepfit_wanted(g, a.deepfit)
-        added, tuned, handed, guarded = smpxml.patch(xml_src, dst, smp_names, lip_tune=a.lip_tune, deepfit=deepfit)
-        notes.append(f"HP_Head.xml: {len(added)} head shape names registered" + (", lips tuned" if tuned else ""))
+        added, handed, guarded = smpxml.patch(xml_src, dst, smp_names, deepfit=deepfit)
+        print(trn("HP_Head.xml: {n} head shape name was added for physics.",
+                  "HP_Head.xml: {n} head shape names were added for physics.", len(added)).format(n=len(added)))
         if guarded and not handed:
-            notes.append(tr("HP_Head.xml: the lips stop at the teeth; physics can't swing them into the mouth."))
+            print(tr("HP_Head.xml: the lips stop at the teeth; physics can't swing them into the mouth."))
         if why:
-            notes.append(why)
+            print(why)
         if handed:
-            notes.append(tr("HP_Head.xml: {count} mouth bones are moved by DeepFit, not by physics ({bones}).").format(
+            print(tr("HP_Head.xml: {count} mouth bones are moved by DeepFit, not by physics ({bones}).").format(
                 count=len(handed), bones=", ".join(handed)))
-            if a.lip_tune:
-                notes.append(tr("Contact lip physics was not applied: DeepFit moves the lips."))
 
     # ---- report
     rows = []
@@ -641,14 +671,41 @@ def run(a, g, out, predator, xml_src, hphp_nif, source, origin, pyn_dir, t0, van
             os.rmdir(d)
 
     print()
-    for (act, status), n in sorted(Counter((r["action"] or "-", r["status"]) for r in rows).items()):
-        print(f"  {act:9s} {status:8s} {n}")
-    for n in notes:
-        print("  " + n)
-    print(f"report: {report}\ndone in {time.time() - t0:.0f}s")
+    say(summary_lines(rows, a.dry_run))
+    print(tr("The list of every FaceGen head and what happened to it is in {report}.").format(report=report))
+    print(tr("Finished in {time}.").format(time=progress.duration(time.time() - t0)))
     if g.mods_dir and not a.dry_run and out.parent.resolve() == Path(g.mods_dir).resolve():
-        print(f"\nIn MO2: refresh (F5), enable '{out.name}' and keep it at the bottom of the left pane, "
-              f"below the mods whose heads it replaces. Re-run after changing NPC or head mods.")
+        print(tr("In MO2: refresh (F5), enable '{mod}' and keep it below the mods whose heads it replaces. Run the "
+                 "tool again after changing NPC or head mods.").format(mod=out.name))
+
+
+def summary_lines(rows, dry_run):
+    """The run's outcome in sentences, from the report rows (whose action and status are English codes)."""
+    c = Counter((r["action"], r["status"]) for r in rows)
+    lines = []
+
+    def add(n, text):
+        if n:
+            lines.append(text.format(n=n))
+
+    if dry_run:
+        n = sum(k for (act, st), k in c.items() if act and st == "planned")
+        add(n, trn("{n} head would be changed. This was a dry run, so nothing was written.",
+                   "{n} heads would be changed. This was a dry run, so nothing was written.", n))
+    else:
+        n = c[("hphp+smp", "ok")]
+        add(n, trn("{n} head was converted to HPH+ with physics.", "{n} heads were converted to HPH+ with physics.", n))
+        n = c[("hphp", "ok")]
+        add(n, trn("{n} head was converted to HPH+.", "{n} heads were converted to HPH+.", n))
+        n = c[("smp", "ok")]
+        add(n, trn("{n} head got physics on its own mesh.", "{n} heads got physics on their own mesh.", n))
+        n = sum(k for (act, st), k in c.items() if act and st == "error")
+        add(n, trn("{n} head couldn't be converted; the report has the error.",
+                   "{n} heads couldn't be converted; the report has the error for each.", n))
+    n = sum(k for (act, _), k in c.items() if not act)
+    add(n, trn("{n} FaceGen head was left alone; the report says why.",
+               "{n} FaceGen heads were left alone; the report says why for each.", n))
+    return lines
 
 
 CONFORM_TYPES = {"hair", "facialhair", "scar", "eyebrows"}     # head part types that sit on the skin
@@ -749,10 +806,10 @@ def write_npc_plugins(out, van, done, results, dry_run):
             low.append(hp["plugin"].lower())
         new_part = (low.index(hp["plugin"].lower()) << 24) | hp["key"][1]
         stem = re.sub(r"[^\w .,'()&+-]", "_", os.path.splitext(plugin)[0])[:40].strip()
-        name = f"HPHP Heads - {stem}.esp"
+        name = f"{NPC_PLUGIN_PREFIX}{stem}.esp"
         n = 2
         while name.lower() in names:
-            name, n = f"HPHP Heads - {stem} {n}.esp", n + 1
+            name, n = f"{NPC_PLUGIN_PREFIX}{stem} {n}.esp", n + 1
         names.add(name.lower())
         recs = [(van[k]["winner"]["header"], npcs.swap_face(van[k]["body"], van[k]["winner"], van[k]["is_face"], new_part))
                 for k in sorted(keys)]
@@ -761,9 +818,17 @@ def write_npc_plugins(out, van, done, results, dry_run):
             for k in keys:
                 results[k] = ("ok", f"head part set by {name}")
     total = sum(len(v) for v in by_plugin.values())
-    verb = "would be written" if dry_run else "written"
-    return [f"{len(by_plugin)} NPC override plugin(s) {verb} for {total} vanilla-head NPCs "
-            f"('HPHP Heads - *.esp': enable them all, after every other plugin)"]
+    if dry_run:
+        line = trn("{n} NPC on the game's own female head would get HPH+'s head part through override plugins.",
+                   "{n} NPCs on the game's own female head would get HPH+'s head part through override plugins.",
+                   total)
+    else:
+        line = trn("{n} NPC on the game's own female head gets HPH+'s head part through override plugins.",
+                   "{n} NPCs on the game's own female head get HPH+'s head part through override plugins.", total)
+    return [line.format(n=total),
+            trn("{n} override plugin is named \"{prefix}<plugin>.esp\". Enable it after every other plugin.",
+                "{n} override plugins are named \"{prefix}<plugin>.esp\". Enable them all, after every other plugin.",
+                len(by_plugin)).format(n=len(by_plugin), prefix=NPC_PLUGIN_PREFIX)]
 
 
 def plan_head_parts(g, info, action, reason, mode, skip=(), ignore=()):
@@ -912,7 +977,8 @@ def write_mfee(g, out, tri_paths):
                     made[rel.lower()] = None
                     raw = _read_any(g, "meshes\\" + rel)
                     if raw is None:
-                        notes.append(f"MFEE: {rel} not found; extension dropped for HPH+ head parts")
+                        notes.append(tr("MFEE: {path} wasn't found, so the HPH+ head parts don't get this morph "
+                                        "extension.").format(path=rel))
                         continue
                     src = g.stage / "mfee" / gamefiles.norm(rel)
                     src.parent.mkdir(parents=True, exist_ok=True)
@@ -931,7 +997,9 @@ def write_mfee(g, out, tri_paths):
                         dst.parent.mkdir(parents=True, exist_ok=True)
                         trifile.write(dst, conv)
                     else:
-                        notes.append(f"MFEE: {rel} has {len(t.verts)} verts (not HPH); extension dropped for HPH+ head parts")
+                        notes.append(tr("MFEE: {path} isn't built on High Poly Head ({count} vertices), so the HPH+ "
+                                        "head parts don't get this morph extension.")
+                                     .format(path=rel, count=len(t.verts)))
                 if made[rel.lower()]:
                     new.append(made[rel.lower()])
             edits[i] = m.group(1) + ", ".join(new) if len(new) > 1 else None
@@ -940,7 +1008,7 @@ def write_mfee(g, out, tri_paths):
             rel = os.path.join(MFEE_DIR, sub, path.name)    # keep the original file name's case
             # the men's side may change other lines of the same file
             outdir.write_edits(out, os.path.normpath(rel), text, "women", edits)
-            notes.append(f"MFEE: {path.name} pointed at HPH+ copies of its morphs")
+            notes.append(tr("MFEE: {file} now points at HPH+ copies of its morphs.").format(file=path.name))
     return notes
 
 
@@ -961,7 +1029,8 @@ def write_head_parts(g, out, converted, groups, recs):
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(src[kind], dst)
                 written.add(str(dst).lower())
-    notes = [f"{len(eds)} head part(s) switched to HPH+ ({len(written)} model/TRI files)"]
+    notes = [trn("{n} head part was switched to HPH+.", "{n} head parts were switched to HPH+.", len(eds))
+             .format(n=len(eds))]
     tri_paths = {headparts.mesh_path(p).lower() for e in eds for p in recs[e]["tris"].values() if p}
     notes += write_mfee(g, out, tri_paths)
 
@@ -974,7 +1043,8 @@ def write_head_parts(g, out, converted, groups, recs):
                 if parts[0].lower().endswith(r"hphp\head\femaleheadchargen.tri"):
                     extras = parts[1:]
     if not extras:
-        return notes + ["HPH+ morphs.ini not found: expression morph extensions not written"]
+        return notes + [tr("HPH+'s morphs.ini wasn't found, so the switched head parts don't get its expression "
+                           "morphs.")]
     by_plugin = defaultdict(list)
     for e in eds:
         r = recs[e]
@@ -993,7 +1063,9 @@ def write_head_parts(g, out, converted, groups, recs):
             continue
         outdir.write_block(out, rel, text, "women",
                            outdir.HEADERS["women"] + ": HPH+ expression morphs for head parts switched to HPH+", new)
-    notes.append(f"morphs.ini extensions written for {len(by_plugin)} plugin(s)")
+    notes.append(trn("RaceMenu's morphs.ini got HPH+'s expression morphs for {n} plugin's head parts.",
+                     "RaceMenu's morphs.ini got HPH+'s expression morphs for {n} plugins' head parts.",
+                     len(by_plugin)).format(n=len(by_plugin)))
     return notes
 
 

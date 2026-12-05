@@ -153,5 +153,5 @@ def write_male_xml(xml_src, out, shape_names, deepfit):
     import smpxml
     dst = out / MALE_XML_REL
     dst.parent.mkdir(parents=True, exist_ok=True)
-    _, _, handed, _ = smpxml.patch(xml_src, dst, shape_names, lip_tune=False, deepfit=deepfit)
+    _, handed, _ = smpxml.patch(xml_src, dst, shape_names, deepfit=deepfit)
     return dst, handed

@@ -6,6 +6,7 @@ morphs.ini that let RaceMenu offer it (Phases 1-4). With --facegen, also convert
 """
 import argparse
 import sys
+import time
 from pathlib import Path
 
 from . import hph_tool_path
@@ -50,39 +51,6 @@ def build_parser():
     return ap
 
 
-def _input_line(key, where):
-    """One translated sentence per input; `key` is build.generate's English key, never shown as is."""
-    lines = {
-        "HPH+ female": tr("HPH+ female head: {where}"),
-        "HPH female": tr("HPH female head: {where}"),
-        "HPH male": tr("HPH male head: {where}"),
-        "HPH+ expression TRI": tr("HPH+ expression morphs: {where}"),
-        "male base TRI": tr("HPH male base morphs: {where}"),
-        "male chargen TRI": tr("HPH male character-creation morphs: {where}"),
-        "male race TRI": tr("HPH male race morphs: {where}"),
-        "male expr pack": tr("HPH male expression pack (for the expr pack): {where}"),
-        "male race pack": tr("HPH male race pack (for the race pack): {where}"),
-        "male extra pack": tr("HPH male character-creation morphs (for the extra pack): {where}"),
-    }
-    return lines.get(key, tr("Other input: {where}")).format(where=where)
-
-
-def _summary(res):
-    s = res.stats
-    print(tr("The fitted head is {median:.3f} units from HPH male's surface (median; 95% within {p95:.3f}, "
-             "furthest {max:.3f}).").format(median=s["new->M surface median"], p95=s["new->M surface 95th"],
-                                            max=s["new->M surface max"]))
-    n = s["triangles turned > 90 deg"]
-    print(trn("{n} triangle turned over compared with HPH+.", "{n} triangles turned over compared with HPH+.", n)
-          .format(n=n))
-    print(tr("The neck seam is {gap:.4f} units from HPH male's neck at most.").format(gap=s["neck gap after max"]))
-    for pack, c in res.packs.items():
-        n = c["male"] + c["hphp"]
-        print(trn("Expression pack {pack}: {n} morph, {male} of them from HPH male.",
-                  "Expression pack {pack}: {n} morphs, {male} of them from HPH male.", n)
-              .format(pack=pack, n=n, male=c["male"]))
-
-
 # FaceGen skip reasons (facegen.SKIP_* English codes) -> translated sentence with a count.
 def _skip_line(reason, n):
     from . import facegen as fg
@@ -120,7 +88,7 @@ def _facegen(a, mo2, out, res):
     from . import facegen
     fr = facegen.convert_all(mo2, a.profile, out, res, workers=a.workers, only=a.only, dry_run=a.dry_run,
                              exclude=a.exclude, pynifly=a.pynifly, use_smp=a.smp, vanilla=a.vanilla,
-                             progress=lambda line: None, data=a.data)
+                             progress=print, data=a.data)
     if a.dry_run:
         print(trn("{n} male FaceGen head would be converted to the male HPH+ head.",
                   "{n} male FaceGen heads would be converted to the male HPH+ head.", fr.converted)
@@ -201,13 +169,12 @@ def _main(argv, run):
         print(tr("--smp, --vanilla and --only only work together with --facegen."), file=sys.stderr)
         return 2
     out = Path(a.out) if a.out else sources.mods_folder(mo2, a.profile) / OUTPUT_MOD
-    if mo2:
-        print(tr("Reading MO2 at {mo2}.").format(mo2=mo2))
-    else:
-        print(tr("Reading the Data folder {folder}.").format(folder=a.data))
+    import progress                     # the tool's shared progress lines
+    t0 = time.time()
+    print(tr("Reading the load order…"))
     try:
         res = build.generate(mo2, a.profile, out, dry_run=a.dry_run, pynifly=a.pynifly, exclude=a.exclude,
-                             data=a.data)
+                             data=a.data, progress=print)
     except sources.MissingInput as e:
         code, path, detail = e.args
         if code == "missing":
@@ -227,15 +194,11 @@ def _main(argv, run):
               .format(folder=e.args[0]), file=sys.stderr)
         return 2
     run["res"], run["out"] = res, out
-    for key, value in res.inputs.items():
-        print(_input_line(key, value))
-    _summary(res)
     if a.dry_run:
-        print(tr("Dry run: nothing was written. These files would go to {folder}:").format(folder=out))
+        print(tr("The male HPH+ head was built but not written (dry run)."))
     else:
-        print(tr("Wrote these files to {folder}:").format(folder=out))
-    for f in res.files:
-        print("  " + f)
+        print(tr("The male HPH+ head, its morphs and {plugin} were written. The fit's numbers and the files used are "
+                 "in {report}.").format(plugin=plugin.PLUGIN_NAME, report=out / build.REPORT))
     if res.stats.get("nif problems"):
         print(tr("The written mesh failed its check; see {report}.").format(report=out / build.REPORT), file=sys.stderr)
         return 1
@@ -276,6 +239,7 @@ def _main(argv, run):
                          "plugin.").format(plugin=plugin.PLUGIN_NAME))
             if res.generated:
                 print(tr("Then run PGPatcher again, so its output is rebuilt from the converted heads."))
+    print(tr("Finished in {time}.").format(time=progress.duration(time.time() - t0)))
     return 0
 
 

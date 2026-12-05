@@ -25,6 +25,7 @@ from pathlib import Path
 import numpy as np
 
 from . import build, hph_tool_path, morphs, plugin, pynifly_path, shared_output, smp, sources
+from .i18n import tr
 
 FACEGEOM = r"meshes\actors\character\facegendata\facegeom"
 FACEGENMORPHS = r"meshes\actors\character\facegenmorphs"
@@ -353,7 +354,7 @@ NPC_PLUGIN = "HPHP Male Heads - {stem}.esp"
 def write_npc_plugins(out, plan, keys, dry_run):
     """One ESL-flagged override plugin per plugin that owns a converted NPC's winning record, giving each NPC the male
     HPH+ head part (the HPH SMP Head Tool's npcs.py explains the layout). Named apart from that tool's
-    'HPHP Heads - *.esp', so men's and women's overrides of the same plugin don't replace each other.
+    'HPHP Female Heads - *.esp', so men's and women's overrides of the same plugin don't replace each other.
     Returns the plugin file names."""
     import re
     _, _, _, _ = _tool()
@@ -485,7 +486,8 @@ def write_mfee(g_all, out, stage, tri_paths, hp, base_tri):
                     made[rel.lower()] = None
                     raw = _read_any(g_all, "meshes\\" + rel)
                     if raw is None:
-                        notes.append(f"MFEE: {rel} not found; extension dropped for male HPH+ head parts")
+                        notes.append(tr("MFEE: {path} wasn't found, so the male HPH+ head parts don't get this "
+                                        "morph extension.").format(path=rel))
                         continue
                     src = stage / "mfee" / gamefiles.norm(rel)
                     src.parent.mkdir(parents=True, exist_ok=True)
@@ -502,8 +504,9 @@ def write_mfee(g_all, out, stage, tri_paths, hp, base_tri):
                         dst.parent.mkdir(parents=True, exist_ok=True)
                         trifile.write(dst, conv)
                     else:
-                        notes.append(f"MFEE: {rel} has {len(t.verts)} verts (not HPH male); extension dropped "
-                                     "for male HPH+ head parts")
+                        notes.append(tr("MFEE: {path} isn't built on HPH male ({count} vertices), so the male HPH+ "
+                                        "head parts don't get this morph extension.")
+                                     .format(path=rel, count=len(t.verts)))
                 if made[rel.lower()]:
                     new.append(made[rel.lower()])
             edits[i] = m.group(1) + ", ".join(new) if len(new) > 1 else None
@@ -512,7 +515,7 @@ def write_mfee(g_all, out, stage, tri_paths, hp, base_tri):
             rel = os.path.normpath(os.path.join(MFEE_DIR, sub, path.name))
             # the women's side may change other lines of the same file
             shared_output().write_edits(out, rel, text, "men", edits)
-            notes.append(f"MFEE: {path.name} pointed at male HPH+ copies of its morphs")
+            notes.append(tr("MFEE: {file} now points at male HPH+ copies of its morphs.").format(file=path.name))
     return notes
 
 
@@ -543,8 +546,10 @@ def convert_all(mo2, profile, out, res, *, workers=None, only=None, dry_run=Fals
                 use_smp=False, vanilla=False, progress=print, data=None):
     """Convert the load order's male HPH FaceGen heads (and, with `vanilla`, vanilla male heads) into `out`, which
     must already hold the generated head. With `use_smp` the converted heads also get HP_Head SMP (phase 5).
-    `res` is build.generate's Result (it carries the fit). `progress` gets English status lines for a log."""
+    `res` is build.generate's Result (it carries the fit). `progress` gets translated status lines for the log as
+    the run goes."""
     gamefiles, headparts, heads, hst = _tool()
+    import progress as prog                  # the tool's shared progress lines
     out = Path(out)
     head_nif = out / build.MALE_NIF
     if dry_run and getattr(res, "dry_head", None):
@@ -600,21 +605,24 @@ def convert_all(mo2, profile, out, res, *, workers=None, only=None, dry_run=Fals
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_bytes(g.read_archived(bsa, k))
             source[k], origin[k] = p, f"{Path(bsa).name} (archive)"
-        progress(f"{len(loose)} loose + {len(archived)} archived FaceGen heads")
+        progress(prog.found_line(len(source)))
         init = (pyn_dir, str(npz), str(head_nif), str(smp_npz) if smp_npz else None,
                 str(vanilla_nif) if vanilla_nif else None)
         with ProcessPoolExecutor(workers, initializer=_init, initargs=init) as ex:
-            info = {r["key"]: r for r in ex.map(_classify, sorted(source.items()), chunksize=32)}
+            tick = prog.Ticker(len(source), prog.checked_line, out=progress)
+            info = {}
+            for r in ex.map(_classify, sorted(source.items()), chunksize=32):
+                info[r["key"]] = r
+                tick.step()
             _init(*init)
             recs = headparts.load_head_parts(g.plugins)
             plan = plan_heads(g, info, recs, m_head, W["hp"].hph.matches)
             if vanilla:
                 plan_vanilla(g, plan, recs, W["vfit"].topology)
-            progress(f"{sum(1 for r in info.values() if r.get('kind') == KIND_HPH)} HPH male heads, "
-                     f"{sum(1 for r in info.values() if r.get('kind') == KIND_VANILLA)} vanilla male heads; "
-                     f"{sum(1 for v in plan.action.values() if v)} planned")
             results = {}
             pending = [k for k, v in plan.action.items() if v]
+            if pending and not dry_run:
+                progress(prog.converting_line(len(pending)))
             while pending and not dry_run:
                 tasks = [(k, str(source[k]), str(out / k),
                           plan.van[k]["base"] if k in plan.van else plan.base[info[k]["head"].lower()], use_smp,
@@ -622,8 +630,10 @@ def convert_all(mo2, profile, out, res, *, workers=None, only=None, dry_run=Fals
                           else None)
                          for k in pending]
                 failed = set()
+                tick = prog.Ticker(len(tasks), prog.converted_line, out=progress)
                 for k, status, detail in ex.map(_process, tasks, chunksize=8):
                     results[k] = (status, detail)
+                    tick.step()
                     if status != "ok":
                         if k in plan.van:                             # a vanilla head fails on its own
                             _skip(plan, k, "error", detail)
@@ -644,6 +654,7 @@ def convert_all(mo2, profile, out, res, *, workers=None, only=None, dry_run=Fals
         # A test run (--only) sees only some of each head part's users, so it never switches head parts: its heads
         # are for checking the meshes, not for the game.
         if converted_groups and not dry_run and not only:
+            progress(tr("Switching the converted heads' head parts to the male HPH+ head…"))
             pack_files = [str(Path(morphs.target_name(p)).relative_to(Path(morphs.EXPRESSION_DIR).parent))
                           for p in build.INI_PACK_ORDER]
             hp_info = write_head_parts(g_all, out, converted_groups, plan, recs, pack_files)

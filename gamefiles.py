@@ -2,10 +2,7 @@
 the active plugins in load order, and the BSAs those plugins load."""
 import os
 import re
-import shutil
 import struct
-import subprocess
-import tempfile
 from pathlib import Path
 
 BASE_MASTERS = ["Skyrim.esm", "Update.esm", "Dawnguard.esm", "HearthFires.esm", "Dragonborn.esm"]
@@ -20,8 +17,7 @@ BASE_ARCHIVES = ["Skyrim - Meshes0.bsa", "Skyrim - Meshes1.bsa"]
 
 
 class GameFiles:
-    def __init__(self, *, mo2=None, profile=None, data=None, exclude_mods=(), bsarch=None, base_archives=False):
-        self.bsarch = bsarch
+    def __init__(self, *, mo2=None, profile=None, data=None, exclude_mods=(), base_archives=False):
         self.base_archives = base_archives
         self._bsa_cache = {}
         if mo2:
@@ -182,7 +178,7 @@ class GameFiles:
         return out
 
     def read_archived(self, bsa_path, key):
-        return self.bsa(bsa_path).read(key, self.bsarch)
+        return self.bsa(bsa_path).read(key)
 
 
 class BSA:
@@ -215,7 +211,7 @@ class BSA:
                 i += 1
                 self.files[norm(folder + "\\" + fname)] = (offset, size)
 
-    def read(self, key, bsarch=None):
+    def read(self, key):
         offset, size = self.files[key]
         compressed = bool(self.flags & 4) != bool(size & 0x40000000)
         size &= 0x3FFFFFFF
@@ -228,23 +224,5 @@ class BSA:
             data = f.read(size)
         if not compressed:
             return data
-        try:
-            import lz4.frame
-            return lz4.frame.decompress(data[4:])
-        except ImportError:
-            if not bsarch:
-                raise RuntimeError(f"{self.path.name} is compressed: pip install lz4, or pass --bsarch")
-            return self._unpacked(bsarch).joinpath(key).read_bytes()
-
-    def _unpacked(self, bsarch):
-        """Fallback without lz4: unpack the whole archive once with BSArch."""
-        if not hasattr(self, "_tmp"):
-            self._tmp = Path(tempfile.mkdtemp(prefix="bsa_"))
-            subprocess.run([str(bsarch), "unpack", str(self.path), str(self._tmp)], check=True,
-                           stdout=subprocess.DEVNULL)
-        return self._tmp
-
-    def __del__(self):
-        tmp = getattr(self, "_tmp", None)
-        if tmp:
-            shutil.rmtree(tmp, ignore_errors=True)
+        import lz4.frame                      # a requirement of the tool, bundled in the exe
+        return lz4.frame.decompress(data[4:])

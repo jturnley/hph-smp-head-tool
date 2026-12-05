@@ -134,8 +134,10 @@ def test_facegen_npc_from_path():
 
 
 def test_npc_plugins_are_named_apart_from_the_hph_tools():
-    # the HPH SMP Head Tool writes 'HPHP Heads - <plugin>.esp' for women; ours must never replace those
+    # the women's side writes 'HPHP Female Heads - <plugin>.esp'; ours must never replace those
     assert facegen.NPC_PLUGIN.format(stem="Skyrim") == "HPHP Male Heads - Skyrim.esp"
+    import hph_smp_tool
+    assert hph_smp_tool.NPC_PLUGIN_PREFIX + "Skyrim.esp" != facegen.NPC_PLUGIN.format(stem="Skyrim")
     assert facegen.HPHP_MALE_PART["key"] == ("hphp male.esp", 0x800)
 
 

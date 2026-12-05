@@ -14,7 +14,7 @@ Batch-upgrades the NPC heads in your load order that use **High Poly Head (HPH)*
 
 There's no male High Poly Head+, so the tool builds one on your PC: it fits HPH+ onto High Poly Head's male head, and carries over HPH+'s expressions and HPH male's character-creation and race morphs. RaceMenu then offers it for male characters (`HPHP Male.esp`). It can also convert male NPC heads to it, vanilla male heads included, with or without SMP physics. See "Men's heads" below.
 
-The tool reads everything through your load order (an MO2 profile or a plain Data folder). It never changes an existing file; it writes new mod folders plus CSV reports.
+The tool reads everything through your load order (an MO2 profile or a plain Data folder). It never changes an existing file; everything it makes goes into one new mod, `HPHP_Tool_Output`, with a report of every head.
 
 ## Requirements
 
@@ -48,7 +48,7 @@ Without [Predator]'s head, the physics options are off and everything else works
 ### Tool requirements
 
 - Nothing else for the exe. **PyNifly**, which reads and writes the meshes, comes with it (GPLv3, unmodified, in `third_party\pynifly`; see its README there). **PyNifly folder** under Advanced picks another copy.
-- If you run from source instead of the exe: Python 3.11+ and `pip install -r requirements.txt` (numpy, scipy, lz4, PySide6-Essentials). Without lz4, pass `--bsarch path\to\BSArch.exe` to read compressed BSAs.
+- If you run from source instead of the exe: Python 3.11+ and `pip install -r requirements.txt` (numpy, scipy, lz4, PySide6-Essentials).
 
 ## Installing
 
@@ -58,15 +58,15 @@ Install the download like any other mod:
 - **Vortex:** install and deploy it. The exe ends up in `Skyrim Special Edition\Data\HPH SMP Head Tool\`.
 - **Manually:** extract the `HPH SMP Head Tool` folder anywhere. You can delete `HPH_SMP_Head_Tool_YOU_CAN_DELETE_THIS_FILE.ini`; it's only there so mod managers accept the archive.
 
-The mod contains only the app. It adds no files that the game loads. (The output it generates is separate mods, which can include plugins.)
+The mod contains only the app. It adds no files that the game loads. (The output it generates is a separate mod, which can include plugins.)
 
 ## Using the app
 
 1. Run `HPH SMP Head Tool.exe`. If it's installed inside a portable MO2 instance or Skyrim's Data folder, the game setup is filled in for you.
 2. **Setup:** choose Mod Organizer 2 (its folder and profile) or Vortex / a Data folder. The page lists what's installed and says if generated output has to be disabled first. Leave the output mod at its default, `<MO2>\mods\HPHP_Tool_Output`; with Vortex or a manual install, choose a folder and install it as a mod afterwards. Women's and men's heads both go into it.
 3. **Women's heads** and **Men's heads:** choose what to do. Options that need a mod you don't have are greyed out, with the reason.
-4. **Run:** check the summary and click **Start**. A full run takes a few minutes. Try **Dry run** first to see what would change.
-5. In your mod manager, enable the output mod and place it **below** (so it wins over) every mod whose heads it replaces. Enable their plugins, if any (`HPHP Male.esp`, `HPHP Heads - *.esp`, `HPHP Male Heads - *.esp`), and keep them last.
+4. **Run:** check the summary and click **Start**. Try **Dry run** first to see what would change. The log shows each step as it starts and counts the heads as they're checked and converted, so you can see it's working. On a large load order a full run can take half an hour (see "How long a run takes").
+5. In your mod manager, enable the output mod and place it **below** (so it wins over) every mod whose heads it replaces. Enable its plugins (`HPHP Male.esp`, and any `HPHP Female Heads - *.esp` and `HPHP Male Heads - *.esp`), and keep them last.
 
 ### PGPatcher users
 
@@ -121,6 +121,12 @@ Every FaceGen head is listed in `hph_smp_report.csv` with its action and a reaso
 
 **Player character.** If your character uses a head part that gets switched to HPH+, RaceMenu builds your head from HPH+ from then on. An existing RaceMenu sculpt made on HPH may not carry over cleanly.
 
+## How long a run takes
+
+Both sides read every FaceGen head in your load order, then rebuild each head they convert: the sculpt is carried over vertex by vertex and the head is checked after writing. That last step takes most of the time, about a tenth of a second to a few tenths per head across all worker processes (**Worker processes** under Advanced; more is faster if you have the cores).
+
+The men's side usually takes longer than the women's, but not because a man's head is slower: building the male HPH+ head takes only seconds. Most load orders simply have more male NPCs. On a load order with about 12,000 FaceGen files, the women's side converted about 3,600 heads in 10 minutes and the men's side about 6,400 in 15 minutes, nearly twice as many, mostly from **Include NPCs on the game's own male head**: there are many more vanilla men (guards, bandits, soldiers) than vanilla women.
+
 ## Men's heads
 
 The male High Poly Head+ is built on your PC each run, from your own High Poly Head and High Poly Head+ installs: HPH female is registered onto HPH male, and HPH+ follows it through its binding to HPH female, so the male head has HPH+'s 5,939-vertex mesh and UVs. Its expressions are HPH+'s own, turned and scaled to the male shape; its character-creation and race morphs (and SkinnyMorph) come from HPH male. The output mod (`HPHP_Tool_Output`, shared with the women's heads) holds the head, its TRIs and expression packs, `HPHP Male.esp` and its `morphs.ini`. RaceMenu then offers it for male characters of every race except Argonians and Khajiit.
@@ -132,7 +138,7 @@ The male High Poly Head+ is built on your PC each run, from your own High Poly H
 
 ## DeepFit
 
-[DeepFit](https://github.com/nicklo8382-sys/DeepFit) moves the SMP head's lip, corner, throat and cheek bones itself during oral scenes, fitting them around the partner. SMP physics on the same bones overwrites what it sets, so the two fight. When DeepFit fits women's mouths too (`MalesOnly = 0` in its `DeepFit.ini`, "Women's heads too" in its menu), the tool's `HP_Head.xml` makes those 13 bones kinematic: they follow DeepFit instead of physics and still push what they touch. Nose Center keeps its physics. Contact lip physics (`--lip-tune`) isn't applied then, because DeepFit moves the lips.
+[DeepFit](https://github.com/nicklo8382-sys/DeepFit) moves the SMP head's lip, corner, throat and cheek bones itself during oral scenes, fitting them around the partner. SMP physics on the same bones overwrites what it sets, so the two fight. When DeepFit fits women's mouths too (`MalesOnly = 0` in its `DeepFit.ini`, "Women's heads too" in its menu), the tool's `HP_Head.xml` makes those 13 bones kinematic: they follow DeepFit instead of physics and still push what they touch. Nose Center keeps its physics.
 
 - `--deepfit auto` (the default) does this when DeepFit's DLL is in your load order and `MalesOnly = 0`. With `MalesOnly = 1`, DeepFit leaves women's heads to their physics and nothing changes.
 - `--deepfit on` always hands the bones over. `--deepfit off` never does.
@@ -148,7 +154,8 @@ Khajiit and Argonian heads and other custom heads can't be converted. Vanilla ma
 
 Vanilla head parts (FemaleHeadNord and the rest) are shared by every NPC on the vanilla head and by the player, so they can't be switched by replacing files the way HPH head parts are. Instead the tool gives each converted NPC High Poly Head+'s own head part (`FemaleHead_HPHP` from `HPHP.esp`), through generated override plugins:
 
-- One small ESL-flagged plugin, `HPHP Heads - <plugin>.esp`, for each plugin that holds a converted NPC's winning record. Each copies that winning record unchanged except for its head part list, so the NPC keeps whatever every other mod gave it.
+- One small ESL-flagged plugin, `HPHP Female Heads - <plugin>.esp`, for each plugin that holds a converted NPC's winning record. Each copies that winning record unchanged except for its head part list, so the NPC keeps whatever every other mod gave it.
+- Before 2.0.0 these were named `HPHP Heads - <plugin>.esp`. If you still have plugins with that name, they come from an earlier run: disable them, or rename them to the new name (they hold only overrides, so the rename is safe).
 - **Enable all of them and keep them at the end of your load order.** A plugin loading after them that edits the same NPCs would put the vanilla head part back and leave that NPC with mismatched expressions.
 - They're generated patches like the FaceGen heads: run the tool again whenever you change NPC mods, and don't edit them by hand.
 
@@ -158,7 +165,7 @@ Skipped, with the reason in the report: child races, NPCs that take their looks 
 
 In `smp` and `both` modes the tool also gives SMP physics to female heads on other head layouts, such as COtR (Redguarddiaspora's Refined series, 3,127 vertices) and COtR HQ (Karura's Ordinary People, 12,206 vertices). These heads keep their own mesh, UVs, textures and expression TRIs, and only gain the helper bones and weights. They are never converted to HPH+, because HPH+ has different UVs and their skins wouldn't line up.
 
-- **How the weights are made.** The tool finds each such layout through the female face head parts in your plugins, and reads its base mesh from the head part's expression TRI. Each base vertex takes [Predator]'s weights at the closest point on the HPH head. The run log prints each layout's fit, the median and 95th-percentile gap to HPH where the helper bones act. A layout over 0.15 / 0.6 units is left alone, which is the case for the beast-race and child layouts.
+- **How the weights are made.** The tool finds each such layout through the female face head parts in your plugins, and reads its base mesh from the head part's expression TRI. Each base vertex takes [Predator]'s weights at the closest point on the HPH head. The run log says how many such layouts it found. A layout whose fit to HPH is worse than 0.15 units (median) or 0.6 units (95th percentile) where the helper bones act is left alone, which is the case for the beast-race and child layouts.
 - **Male heads are skipped.** [Predator]'s SMP head is female only, so its bones sit where a woman's lips and throat are.
 - **Children are never included.** Child head parts don't define or join a layout, and child heads are skipped before anything else (see "What gets skipped").
 - **Heads far from their layout's base are skipped,** more than 3 units where the bones act. This is a second safeguard against a head in another frame.
@@ -167,9 +174,7 @@ In `smp` and `both` modes the tool also gives SMP physics to female heads on oth
 
 ## Lip physics
 
-By default the tool keeps Predator's lip physics exactly as shipped. **Contact lip physics** (`--lip-tune`) is an experimental retune: Predator lets each lip move only about 0.1 units and rests the upper lip slightly open, and the retune gives the lips several times the travel and softer springs, with the upper and bottom lips resting slightly towards each other so they close onto whatever is in the mouth. Nose, cheeks and throat keep the original settings either way. The retune hasn't been tuned to satisfaction in game yet, so leave it off unless you want to experiment.
-
-**The lips stop at the teeth**, with or without the retune. The lips rest only a fraction of a unit in front of the teeth, so any inward travel lets them swing behind the teeth when the head jerks, which looks like a skull grin. The tool gives every lip a hard stop at its rest depth: lips still move outward, up, down and sideways, but never into the mouth. (The teeth can't be made a collision object instead: the inner lip touches them at rest, so physics would push the lips constantly.) With DeepFit moving the lips, none of this applies: physics doesn't move them at all.
+The tool keeps [Predator]'s lip physics as shipped, with one change: **the lips stop at the teeth.** The lips rest only a fraction of a unit in front of the teeth, so any inward travel lets them swing behind the teeth when the head jerks, which looks like a skull grin. The tool gives every lip a hard stop at its rest depth: lips still move outward, up, down and sideways, but never into the mouth. (The teeth can't be made a collision object instead: the inner lip touches them at rest, so physics would push the lips constantly.) With DeepFit moving the lips, none of this applies: physics doesn't move them at all.
 
 Lip contact needs a collision config on the other mesh that doesn't exclude the `HighPolyHead` tag. PPA (Penetration Physics) and GT Softbody both work. After editing `HP_Head.xml` by hand, type `smp reset` in the console to reload it.
 

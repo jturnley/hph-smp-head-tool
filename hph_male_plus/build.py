@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 from . import fit, hph_tool_path, morphs, plugin, shared_output, sources
+from .i18n import tr, trn
 
 MALE_NIF = r"meshes\HPHP\head\malehead.nif"
 SHAPE_NAME = "MaleHead_HPHP"
@@ -90,15 +91,26 @@ def packs_order(packs):
     return {Path(rel).stem.split("_", 1)[1] for rel in packs}
 
 
-def generate(mo2, profile, out, *, dry_run=False, pynifly=None, exclude=(), settings=None, data=None) -> Result:
+def generate(mo2, profile, out, *, dry_run=False, pynifly=None, exclude=(), settings=None, data=None,
+             progress=None) -> Result:
+    """`progress` gets a translated line as each step starts."""
+    say = progress or (lambda line: None)
     g = sources.game_files(mo2, profile, exclude, data=data)
+    say(trn("The load order has {n} active plugin.", "The load order has {n} active plugins.", len(g.plugins))
+        .format(n=len(g.plugins)))
     H = sources.load_all(g, pynifly)
     P, F, M = H["P"], H["F"], H["M"]
+    say(tr("Fitting High Poly Head+ onto High Poly Head's male head…"))
     r = fit.fit_male(P.mesh, F.mesh, M.mesh, settings)
     transport = morphs.DeltaTransport(P.mesh, r.verts)
     p_tri, template = morphs.read_hphp_tri(g, morphs.HPHP_TRI, P.mesh)
+    say(tr("Building the male head's base, character-creation and race morphs…"))
     tris, used = morphs.build_base_tris(g, M, r.m_binding, r.verts, transport, template)
+    say(tr("Building the male head's expression packs…"))
     packs, pack_report = morphs.build_expression_packs(g, M, r.m_binding, r.verts, P.mesh, transport, template)
+    n_morphs = sum(c["male"] + c["hphp"] for c in pack_report.values())
+    say(trn("Built {n} expression pack with {morphs} morphs.", "Built {n} expression packs with {morphs} morphs.",
+            len(pack_report)).format(n=len(pack_report), morphs=n_morphs))
     tris.update(packs)
     weights = fit.male_weights(r.m_binding, M.mesh, M.shape.bone_weights)
     head_part = plugin.HeadPart()
