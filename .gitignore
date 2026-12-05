@@ -10,3 +10,4 @@ dist/
 *.dds
 *.bsa
 hph_smp_report.csv
+.buildvenv/

@@ -1,6 +1,8 @@
 # HPH SMP Head Tool
 
-Batch-upgrades the NPC FaceGen heads in your load order that use **High Poly Head (HPH)**:
+Batch-upgrades the NPC heads in your load order that use **High Poly Head (HPH)**, for women and men.
+
+**Women's heads**
 
 | Mode | What it does |
 |---|---|
@@ -8,34 +10,45 @@ Batch-upgrades the NPC FaceGen heads in your load order that use **High Poly Hea
 | **High Poly Head+ only** (`hphp`) | Converts HPH heads to High Poly Head+ and carries each NPC's sculpt over. No physics. |
 | **HPH+ with SMP physics** (`both`) | Converts to HPH+ and adds the SMP physics. |
 
-The tool reads everything through your load order (an MO2 profile or a plain Data folder). It never changes an existing file; it writes a new mod folder plus a CSV report.
+**Men's heads**
+
+There's no male High Poly Head+, so the tool builds one on your PC: it fits HPH+ onto High Poly Head's male head, and carries over HPH+'s expressions and HPH male's character-creation and race morphs. RaceMenu then offers it for male characters (`HPHP Male.esp`). It can also convert male NPC heads to it, vanilla male heads included, with or without SMP physics. See "Men's heads" below.
+
+The tool reads everything through your load order (an MO2 profile or a plain Data folder). It never changes an existing file; it writes new mod folders plus CSV reports.
 
 ## Requirements
 
-This tool contains **no files from either mod it builds on**. It reads them from your own install and stops with a link to the download page if either is missing. Please download them from the authors' pages linked here, and endorse them.
+This tool contains **no files from the mods it builds on**. It reads them from your own install and stops with a link to the download page if one is missing. Please download them from the authors' pages linked here, and endorse them. The Setup page of the window shows which ones it found.
 
-### Required mods (all modes)
+### Required
+
+| Mod | Where to get it |
+|---|---|
+| **High Poly Head+** | https://www.nexusmods.com/skyrimspecialedition/mods/165964 |
+| **High Poly Head SE 1.4** | https://drive.google.com/drive/folders/1V_jcYzwTiKnSv8Dbv-7Z0hh9SWbkn6Bi |
+| RaceMenu | https://www.nexusmods.com/skyrimspecialedition/mods/19080 |
+
+### For physics (optional, detected)
 
 | Mod | Where to get it |
 |---|---|
 | **[Predator] High Poly Head SMP - Lips and Throat** | **LoversLab only (NSFW: adult content site):** https://www.loverslab.com/files/file/37160-high-poly-head-smp-lips-and-throat/. Its author permits no other download source, so don't re-upload it or anything made from it. |
-| **High Poly Head+** | https://www.nexusmods.com/skyrimspecialedition/mods/165964 |
-| High Poly Head SE 1.4 | https://drive.google.com/drive/folders/1V_jcYzwTiKnSv8Dbv-7Z0hh9SWbkn6Bi |
 | Faster HDT-SMP | https://www.nexusmods.com/skyrimspecialedition/mods/57339 |
 | SMP Fixes (required by the SMP head) | **LoversLab (NSFW: adult content site):** https://www.loverslab.com/files/file/47329-smp-fixes/. **Or** GT Softbody, which includes the same files: https://www.nexusmods.com/skyrimspecialedition/mods/152103 |
-| RaceMenu | https://www.nexusmods.com/skyrimspecialedition/mods/19080 |
 
-Both the SMP head and HPH+ are required even in the single-purpose modes. The tool uses the SMP head's reference mesh to recognise HPH heads, and HPH+'s mesh to recognise HPH+ heads.
+Without [Predator]'s head, the physics options are off and everything else works: women's heads convert to HPH+ with High Poly Head's own female head as the reference, and men's heads convert without physics.
 
-### Needed for HPH+ expressions (`hphp`, `both`)
+**DeepFit** (https://github.com/nicklo8382-sys/DeepFit) is detected too; see "DeepFit".
+
+### Needed for HPH+ expressions
 
 - Expressive Facegen Morphs SE: https://www.nexusmods.com/skyrimspecialedition/mods/35785
-- Expressive Facial Animation - Female: https://www.nexusmods.com/skyrimspecialedition/mods/19181
+- Expressive Facial Animation - Female (and - Male, for men): https://www.nexusmods.com/skyrimspecialedition/mods/19181
 
 ### Tool requirements
 
-- **PyNifly** (https://github.com/BadDogSkyrim/PyNifly/releases) reads and writes the meshes. Blender itself isn't used. If PyNifly is installed as a Blender add-on, the tool finds it automatically in `%APPDATA%\Blender Foundation\Blender\<version>\scripts\addons` (or `extensions`). Without Blender, extract the PyNifly release zip and set **PyNifly folder** to the `io_scene_nifly` folder inside it.
-- If you run from source instead of the exe: Python 3.11+ and `pip install -r requirements.txt` (numpy, scipy, lz4). Without lz4, pass `--bsarch path\to\BSArch.exe` to read compressed BSAs.
+- Nothing else for the exe. **PyNifly**, which reads and writes the meshes, comes with it (GPLv3, unmodified, in `third_party\pynifly`; see its README there). **PyNifly folder** under Advanced picks another copy.
+- If you run from source instead of the exe: Python 3.11+ and `pip install -r requirements.txt` (numpy, scipy, lz4, PySide6-Essentials). Without lz4, pass `--bsarch path\to\BSArch.exe` to read compressed BSAs.
 
 ## Installing
 
@@ -45,37 +58,37 @@ Install the download like any other mod:
 - **Vortex:** install and deploy it. The exe ends up in `Skyrim Special Edition\Data\HPH SMP Head Tool\`.
 - **Manually:** extract the `HPH SMP Head Tool` folder anywhere. You can delete `HPH_SMP_Head_Tool_YOU_CAN_DELETE_THIS_FILE.ini`; it's only there so mod managers accept the archive.
 
-The mod contains only the app. It adds no files that the game loads. (The output it generates is a separate mod; with vanilla heads converted, that output includes plugins.)
+The mod contains only the app. It adds no files that the game loads. (The output it generates is separate mods, which can include plugins.)
 
 ## Using the app
 
 1. Run `HPH SMP Head Tool.exe`. If it's installed inside a portable MO2 instance or Skyrim's Data folder, the game setup is filled in for you.
-2. Pick a mode.
-3. Choose your MO2 folder (the one containing `ModOrganizer.ini`) and profile, or your Skyrim Data folder.
-4. Leave the output folder at its default, `<MO2>\mods\HPH_SMP_Head_Output`. It's a generated output mod, like PGPatcher's, which MO2 picks up after a refresh. Vortex and manual installs: choose a folder, then install it as a mod.
-5. Click **Run**. A full load order takes a few minutes. Try **Dry run** first to see what would change.
-6. In MO2, refresh, enable the output mod, and place it **below** (so it wins over) every mod whose FaceGen heads it replaced. If you converted vanilla heads, also enable its `HPHP Heads - *.esp` plugins in the right pane and keep them last.
+2. **Setup:** choose Mod Organizer 2 (its folder and profile) or Vortex / a Data folder. The page lists what's installed and says if generated output has to be disabled first. Leave the output mods at their defaults, `<MO2>\mods\HPH_SMP_Head_Output` and `<MO2>\mods\HPH_Male_Plus_Output`; with Vortex or a manual install, choose two folders and install them as mods afterwards.
+3. **Women's heads** and **Men's heads:** choose what to do. Options that need a mod you don't have are greyed out, with the reason.
+4. **Run:** check the summary and click **Start**. A full run takes a few minutes. Try **Dry run** first to see what would change.
+5. In your mod manager, enable the output mods and place them **below** (so they win over) every mod whose heads they replace. Enable their plugins, if any (`HPHP Male.esp`, `HPHP Heads - *.esp`, `HPHP Male Heads - *.esp`), and keep them last.
 
 ### PGPatcher users
 
-Like PGPatcher does with DynDOLOD and TexGen output, this tool won't run while PGPatcher's output mod or its own earlier output mod is enabled, so heads are always built from the original meshes. It recognises PGPatcher's output by the files PGPatcher writes into it, and its own by the `hph_smp_tool.stamp` file it writes (or the name `HPH_SMP_Head_Output`, or your chosen output folder's name), whatever the mods are called. The order is:
+Like PGPatcher does with DynDOLOD and TexGen output, this tool won't run while PGPatcher's output mod or its own earlier output is enabled, so heads are always built from the original meshes. It recognises PGPatcher's output by the files PGPatcher writes into it, and its own by the marker files it writes (or the names `HPH_SMP_Head_Output` and `HPH_Male_Plus_Output`, or your chosen output folders' names), whatever the mods are called. The order is:
 
-1. Disable both PGPatcher's output mod (e.g. `pg_output`) and `HPH_SMP_Head_Output`.
+1. Disable PGPatcher's output mod (e.g. `pg_output`) and both of this tool's output mods.
 2. Run this tool.
-3. Enable `HPH_SMP_Head_Output` and PGPatcher's output mod again.
+3. Enable the output mods and PGPatcher's output mod again.
 4. Run PGPatcher as usual so it patches the new heads.
 
 Whenever you change NPC or head mods, do all four steps again.
 
-The output folder is replaced on every run. The tool refuses to write into a non-empty folder it didn't create.
+The output folders are replaced on every run. The tool refuses to write into a non-empty folder it didn't create.
 
-From the command line:
+From the command line (the exe takes the same arguments and writes its log to `%TEMP%\hph_smp_tool.log`):
 
 ```bash
-python hph_smp_tool.py both --mo2 "D:\SkyrimSE-MO2"
+python gui.py both --mo2 "D:\SkyrimSE-MO2"
+python gui.py men --mo2 "D:\SkyrimSE-MO2" --facegen --vanilla --smp
 ```
 
-Run `python hph_smp_tool.py --help` for every option. `python gui.py` opens the window.
+`python hph_smp_tool.py --help` and `python gui.py men --help` list every option. `python gui.py` opens the window.
 
 ### Building the exe
 
@@ -84,7 +97,7 @@ pip install -r requirements.txt pyinstaller
 build_exe.bat
 ```
 
-The result is `dist\HPH SMP Head Tool.exe`. PyNifly isn't bundled; the exe loads it from the user's Blender install at run time.
+The result is `dist\HPH SMP Head Tool.exe` and the mod-manager zip `dist\HPH SMP Head Tool <version>.zip`, which includes the licences. PyNifly is bundled.
 
 ## What gets skipped, and why
 
@@ -106,13 +119,22 @@ Every FaceGen head is listed in `hph_smp_report.csv` with its action and a reaso
 
 **Player character.** If your character uses a head part that gets switched to HPH+, RaceMenu builds your head from HPH+ from then on. An existing RaceMenu sculpt made on HPH may not carry over cleanly.
 
+## Men's heads
+
+The male High Poly Head+ is built on your PC each run, from your own High Poly Head and High Poly Head+ installs: HPH female is registered onto HPH male, and HPH+ follows it through its binding to HPH female, so the male head has HPH+'s 5,939-vertex mesh and UVs. Its expressions are HPH+'s own, turned and scaled to the male shape; its character-creation and race morphs (and SkinnyMorph) come from HPH male. The output, `HPH_Male_Plus_Output`, holds the head, its TRIs and expression packs, `HPHP Male.esp` and its `morphs.ini`. RaceMenu then offers it for male characters of every race except Argonians and Khajiit.
+
+- **Convert male NPC heads** (`--facegen`): every male NPC FaceGen head on HPH male's mesh is converted, sculpt carried over, and the HPH male head parts they use switch to the male HPH+ head. Head parts that share files switch together, and only when every head using them converts.
+- **Include NPCs on the game's own male head** (`--vanilla`): converted too, and given the male HPH+ head part through small ESL-flagged override plugins, `HPHP Male Heads - <plugin>.esp`. Enable them all, after every other plugin.
+- **Add SMP physics** (`--smp`, needs [Predator]'s head): [Predator]'s 13 lip, cheek, nose and throat bones, moved onto the male face, configured by their own `SKSE\Plugins\hdtSkinnedMeshConfigs\HPH Male Plus\HP_Head_Male.xml`, so the women's `HP_Head.xml` isn't changed. With DeepFit installed, it moves the mouth bones instead of physics.
+- Children, female NPCs, NPCs that take their looks from a template and FaceGen files with no NPC record are left alone. Every head and what happened to it is in `hph_male_plus_facegen.csv` in the output.
+
 ## DeepFit
 
 [DeepFit](https://github.com/nicklo8382-sys/DeepFit) moves the SMP head's lip, corner, throat and cheek bones itself during oral scenes, fitting them around the partner. SMP physics on the same bones overwrites what it sets, so the two fight. When DeepFit fits women's mouths too (`MalesOnly = 0` in its `DeepFit.ini`, "Women's heads too" in its menu), the tool's `HP_Head.xml` makes those 13 bones kinematic: they follow DeepFit instead of physics and still push what they touch. Nose Center keeps its physics. Contact lip physics (`--lip-tune`) isn't applied then, because DeepFit moves the lips.
 
 - `--deepfit auto` (the default) does this when DeepFit's DLL is in your load order and `MalesOnly = 0`. With `MalesOnly = 1`, DeepFit leaves women's heads to their physics and nothing changes.
 - `--deepfit on` always hands the bones over. `--deepfit off` never does.
-- In the window: **DeepFit moves the SMP mouth**.
+- In the window: **DeepFit moves the mouth bones** on the Women's heads page, which also says whether DeepFit was found and fits women's mouths.
 - The cheeks no longer jiggle outside scenes while DeepFit has them. If you turn DeepFit's women's setting off later, run the tool again.
 - DeepFit ships its jaw, lip and throat morphs for women's HPH heads (`DF_HPH_Human_Female.tri`, through its MuFacialExpressionExtended file). They're built for HPH's vertices, so the tool carries them over to HPH+ for the head parts it switched, the same way as PPA's. Installed DeepFit (or any other mouth-morph mod) after your last run? `--morphs-only` updates the existing output's morph extensions without rebuilding any head, so PGPatcher's output can stay enabled.
 
@@ -120,7 +142,7 @@ Every FaceGen head is listed in `hph_smp_report.csv` with its action and a reaso
 
 **Also convert vanilla female heads** (`--vanilla`, with `hphp` or `both`) converts NPCs that still use the game's own female head to HPH+. It covers the human, elf and orc races (vampire variants and Dremora included), and the base game's own NPCs as well as mod-added ones. Their sculpt, race shape (elf ears and so on) and FaceGen tint carry over. Brows, hairlines and hair near the scalp move with the skin under them; eyes and the mouth stay as they are, as they do on HPH heads.
 
-Male heads, Khajiit and Argonian heads, and other custom heads can't be converted: High Poly Head+ and the SMP head exist only as a female human head.
+Khajiit and Argonian heads and other custom heads can't be converted. Vanilla male heads are handled on the men's side (see "Men's heads").
 
 Vanilla head parts (FemaleHeadNord and the rest) are shared by every NPC on the vanilla head and by the player, so they can't be switched by replacing files the way HPH head parts are. Instead the tool gives each converted NPC High Poly Head+'s own head part (`FemaleHead_HPHP` from `HPHP.esp`), through generated override plugins:
 
@@ -151,10 +173,19 @@ Lip contact needs a collision config on the other mesh that doesn't exclude the 
 
 ## Don't redistribute the output
 
-The generated mod contains geometry and physics data derived from High Poly Head+ and [Predator]'s SMP head. Keep it for personal use. Share the tool, and let people generate their own output from their own downloads of these mods.
+The generated mods contain geometry, morphs and physics data derived from High Poly Head+, High Poly Head, the expression mods and [Predator]'s SMP head. Keep them for personal use. Share the tool, and let people generate their own output from their own downloads of these mods.
 
 ## Licence
 
 The HPH SMP Head Tool's code is licensed under the **GNU General Public License, version 3** ([LICENSE](LICENSE)).
 This covers the code only. The files it generates are derived from the mods it reads, and the rule above still
-applies to them.
+applies to them. The source is at https://github.com/jturnley/hph-smp-head-tool. PyNifly (`third_party\pynifly`) is
+GPLv3 too; its README there says where its source is.
+
+## Translations
+
+Everything the window and the tool show goes through gettext, in two domains: `hph_smp_tool` (the window and the
+women's heads) and `hph_male_plus` (the men's heads). `python -I pot_extract.py` rewrites both templates in `locale\`.
+To contribute a translation, open a `.pot` in [Poedit](https://poedit.net/), save your language as
+`locale\<language>\LC_MESSAGES\<domain>.po` (Poedit writes the `.mo` beside it), and open a pull request with the `.po`
+files. Without a translation everything reads in English.

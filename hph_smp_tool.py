@@ -33,13 +33,16 @@ import smpxml
 import trifile
 from i18n import tr
 
-__version__ = "1.4.0"
+__version__ = "2.0.0"
 
 FACEGEOM = r"meshes\actors\character\facegendata\facegeom"
 FACEGENMORPHS = r"meshes\actors\character\facegenmorphs"
 HPHP_MORPHS_INI = FACEGENMORPHS + r"\HPHP.esp\morphs.ini"
 STAMP = "hph_smp_tool.stamp"
 OUTPUT_MOD = "HPH_SMP_Head_Output"     # default MO2 output mod, like PGPatcher's
+# The men's output (hph_male_plus): its default mod name and the marker file it writes at its root.
+MALE_OUTPUT_MOD = "HPH_Male_Plus_Output"
+MALE_STAMP = "hph_male_plus_output.txt"
 
 # ---------------------------------------------------------------- worker side
 
@@ -217,8 +220,8 @@ PGPATCHER_MARKERS = ["ParallaxGen_Diff.json", "PGPatcher_UpdateCache.bin", "PGPa
 def own_outputs(g, names=()):
     """Enabled mods holding this tool's earlier output: found by the stamp file it writes at the output's root,
     or by name (the default output mod, or the --out folder's name) in case the stamp was removed."""
-    found = g.generated_outputs([STAMP])
-    want = {n.lower() for n in (OUTPUT_MOD, *names) if n}
+    found = g.generated_outputs([STAMP, MALE_STAMP])
+    want = {n.lower() for n in (OUTPUT_MOD, MALE_OUTPUT_MOD, *names) if n}
     for name, _ in g.enabled_roots:
         if name.lower() in want and name not in found:
             found.append(name)
@@ -245,6 +248,22 @@ def check_clean(g, out_names=()):
     raise GeneratedOutputEnabled("\n\n".join(lines))
 
 
+HPH = ("High Poly Head SE 1.4", "https://drive.google.com/drive/folders/1V_jcYzwTiKnSv8Dbv-7Z0hh9SWbkn6Bi")
+HPH_FEMALE_REL = r"meshes\KL\High Poly Head\FemaleHead.nif"
+HPH_FEMALE_VERTS = 3832
+
+
+def hph_reference(g):
+    """High Poly Head's own female head, the HPH reference when [Predator]'s SMP head isn't installed: the highest
+    priority copy with HPH's layout (a mod that reshapes it may drop vertices)."""
+    for _, root in g.roots:
+        p = root / HPH_FEMALE_REL
+        if p.is_file() and len(heads.pynifly.NifFile(str(p)).shapes[0].verts) == HPH_FEMALE_VERTS:
+            return p
+    raise MissingRequirement(tr("{mod} is required, but {path} wasn't found in your load order.\n"
+                                "Install and enable it from {url}").format(mod=HPH[0], path=HPH_FEMALE_REL, url=HPH[1]))
+
+
 def require(g, rel, mod):
     """Both source mods are hard requirements: their files are read from your install,
     never shipped with this tool."""
@@ -261,7 +280,7 @@ def main(argv=None):
     t0 = time.time()
     if not a.out and not a.mo2:
         raise ToolError("--out is required with --data")
-    excl = [OUTPUT_MOD] + ([Path(a.out).name] if a.out else []) + a.exclude
+    excl = [OUTPUT_MOD, MALE_OUTPUT_MOD] + ([Path(a.out).name] if a.out else []) + a.exclude
     a.vanilla = a.vanilla and a.mode != "smp"
     g = gamefiles.GameFiles(mo2=a.mo2, profile=a.profile, data=a.data, exclude_mods=excl, bsarch=a.bsarch,
                             base_archives=a.vanilla)
@@ -274,8 +293,17 @@ def main(argv=None):
     except FileNotFoundError as e:
         raise MissingRequirement(f"{e}\nGet it from {PYNIFLY[1]}")
     print(f"PyNifly: {pyn_dir}")
-    predator = require(g, heads.PREDATOR_REF_REL, PREDATOR)
-    xml_src = require(g, heads.XML_REL, PREDATOR)
+    if a.mode == "hphp":
+        # Physics isn't wanted, so [Predator]'s head is only the HPH reference: High Poly Head's own female head
+        # serves when [Predator] isn't installed.
+        predator, xml_src = g.find(heads.PREDATOR_REF_REL), g.find(heads.XML_REL)
+        if not predator or not xml_src:
+            predator, xml_src = hph_reference(g), None
+            print(tr("[Predator] High Poly Head SMP isn't installed, so High Poly Head's own female head is the "
+                     "reference, and heads that already have SMP physics are left alone."))
+    else:
+        predator = require(g, heads.PREDATOR_REF_REL, PREDATOR)
+        xml_src = require(g, heads.XML_REL, PREDATOR)
     hphp_nif = require(g, heads.HPHP_NIF_REL, HPHP)
     for rel in heads.HPHP_TRIS_REL.values():
         require(g, rel, HPHP)
@@ -329,7 +357,7 @@ def morphs_only(a, g, out):
         pyn_dir = heads.load_pynifly(a.pynifly)
     except FileNotFoundError as e:
         raise MissingRequirement(f"{e}\nGet it from {PYNIFLY[1]}")
-    predator = require(g, heads.PREDATOR_REF_REL, PREDATOR)
+    predator = g.find(heads.PREDATOR_REF_REL) or hph_reference(g)
     hphp_nif = require(g, heads.HPHP_NIF_REL, HPHP)
     for rel in heads.HPHP_TRIS_REL.values():
         require(g, rel, HPHP)
@@ -493,8 +521,12 @@ def run(a, g, out, predator, xml_src, hphp_nif, source, origin, pyn_dir, t0, van
                 # stays HPH, and any head part it shares stays HPH too (see plan_head_parts).
                 action[k], reason[k] = None, smp_ok(r)
             elif a.mode == "both" or our_xml.lower() in (s.lower() for s in r["smp"]):
-                # hphp keeps HP_Head SMP on heads that already have it, rather than dropping it
-                action[k] = "hphp+smp"
+                # hphp keeps HP_Head SMP on heads that already have it, rather than dropping it; without
+                # [Predator]'s head (xml_src None) there are no SMP weights to keep, so the head stays as it is.
+                if xml_src is None:
+                    action[k], reason[k] = None, "has HP_Head SMP, but [Predator] isn't installed to rebuild it"
+                else:
+                    action[k] = "hphp+smp"
             else:
                 action[k] = "hphp"
 

@@ -29,6 +29,9 @@ def load_pynifly(path=None):
     if pynifly:
         return _pynifly_dir
     cands = [path] if path else []
+    # the copy bundled with the tool (third_party/pynifly, GPLv3), then Blender's add-on
+    here = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    cands.append(os.path.join(here, "third_party", "pynifly"))
     appdata = os.environ.get("APPDATA", "")
     cands += sorted(glob.glob(os.path.join(appdata, r"Blender Foundation\Blender\*\scripts\addons\io_scene_nifly")), reverse=True)
     cands += sorted(glob.glob(os.path.join(appdata, r"Blender Foundation\Blender\*\extensions\*\io_scene_nifly")), reverse=True)

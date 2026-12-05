@@ -1,8 +1,14 @@
 # Changelog
 
-## Unreleased
+## 2.0.0
 
-- **The tool's own output must be disabled too.** Besides PGPatcher's output, the tool now refuses to run while its earlier output mod is enabled (found by its stamp file, the name `HPH_SMP_Head_Output`, or the chosen output folder's name). The message names each enabled mod and says to disable both, run the tool, then enable both again and re-run PGPatcher. The app checks this at start too.
+- **New window.** Rebuilt from scratch in Qt 6: Setup, Women's heads, Men's heads and Run pages, light or dark to match Windows, crisp at any display scaling. Settings from earlier versions carry over.
+- **Men's heads.** The tool now builds a male High Poly Head+ on your PC from your High Poly Head and High Poly Head+ installs (offered for male characters in RaceMenu through `HPHP Male.esp`), and can convert male NPC heads to it, vanilla male heads included, with optional SMP physics. It writes its own output mod, `HPH_Male_Plus_Output`. On the command line: `"HPH SMP Head Tool.exe" men --mo2 ... [--facegen] [--vanilla] [--smp]`.
+- **Detection.** The Setup page shows which required and optional mods are installed. [Predator] High Poly Head SMP and DeepFit are detected: the physics options turn on only when [Predator]'s head is installed, and the DeepFit setting shows whether it fits women's mouths too.
+- **[Predator] is now optional for HPH+ without physics.** Converting women's heads to HPH+ (`hphp`) uses High Poly Head's own female head as the reference when [Predator] isn't installed; heads that already have SMP physics are then left alone.
+- **PyNifly is included** (GPLv3, unmodified, in `third_party/pynifly`); installing it in Blender is no longer needed. `--pynifly` still chooses another copy.
+- **Licensed under the GNU GPL, version 3.**
+- **The tool's own output must be disabled too.** Besides PGPatcher's output, the tool refuses to run while either of its earlier output mods is enabled (found by their marker files, their default names, or the chosen output folders' names). The window shows this on the Setup page.
 
 ## 1.4.0
 
