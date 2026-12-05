@@ -152,3 +152,9 @@ Lip contact needs a collision config on the other mesh that doesn't exclude the 
 ## Don't redistribute the output
 
 The generated mod contains geometry and physics data derived from High Poly Head+ and [Predator]'s SMP head. Keep it for personal use. Share the tool, and let people generate their own output from their own downloads of these mods.
+
+## Licence
+
+The HPH SMP Head Tool's code is licensed under the **GNU General Public License, version 3** ([LICENSE](LICENSE)).
+This covers the code only. The files it generates are derived from the mods it reads, and the rule above still
+applies to them.
