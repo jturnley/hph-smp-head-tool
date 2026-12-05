@@ -58,11 +58,11 @@ The mod contains only the app. It adds no files that the game loads. (The output
 
 ### PGPatcher users
 
-Like PGPatcher does with DynDOLOD and TexGen output, this tool won't run while PGPatcher's output mod is enabled. It recognises that mod by the files PGPatcher writes into it, whatever the mod is called. The order is:
+Like PGPatcher does with DynDOLOD and TexGen output, this tool won't run while PGPatcher's output mod or its own earlier output mod is enabled, so heads are always built from the original meshes. It recognises PGPatcher's output by the files PGPatcher writes into it, and its own by the `hph_smp_tool.stamp` file it writes (or the name `HPH_SMP_Head_Output`, or your chosen output folder's name), whatever the mods are called. The order is:
 
-1. Disable PGPatcher's output mod (e.g. `pg_output`).
+1. Disable both PGPatcher's output mod (e.g. `pg_output`) and `HPH_SMP_Head_Output`.
 2. Run this tool.
-3. Enable `HPH_SMP_Head_Output`.
+3. Enable `HPH_SMP_Head_Output` and PGPatcher's output mod again.
 4. Run PGPatcher as usual so it patches the new heads.
 
 Whenever you change NPC or head mods, do all four steps again.

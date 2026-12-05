@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **The tool's own output must be disabled too.** Besides PGPatcher's output, the tool now refuses to run while its earlier output mod is enabled (found by its stamp file, the name `HPH_SMP_Head_Output`, or the chosen output folder's name). The message names each enabled mod and says to disable both, run the tool, then enable both again and re-run PGPatcher. The app checks this at start too.
+
 ## 1.4.0
 
 - **The lips stop at the teeth.** Every lip bone gets a hard stop at its rest depth, so physics can no longer swing the lips behind the teeth when the head jerks (the "skull grin"). Lips still move outward, up, down and sideways. This applies to [Predator]'s own lip physics and to the contact retune (`--lip-tune`); with DeepFit moving the lips it changes nothing.

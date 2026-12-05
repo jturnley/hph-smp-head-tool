@@ -214,16 +214,35 @@ class GeneratedOutputEnabled(ToolError):
 PGPATCHER_MARKERS = ["ParallaxGen_Diff.json", "PGPatcher_UpdateCache.bin", "PGPatcher.esp", "ParallaxGen.esp"]
 
 
-def check_clean(g):
-    """Like PGPatcher refusing to run with DynDOLOD/TexGen output enabled: heads must be
-    generated from the original meshes, with PGPatcher run afterwards over the result."""
-    found = g.generated_outputs(PGPATCHER_MARKERS)
-    if found:
-        where = ", ".join(f"'{n}'" for n in found)
-        raise GeneratedOutputEnabled(
-            f"PGPatcher output is enabled ({where}).\n\n"
-            "Disable it, then run this tool again. Afterwards, enable the new output mod and re-run "
-            "PGPatcher so it patches the new heads.")
+def own_outputs(g, names=()):
+    """Enabled mods holding this tool's earlier output: found by the stamp file it writes at the output's root,
+    or by name (the default output mod, or the --out folder's name) in case the stamp was removed."""
+    found = g.generated_outputs([STAMP])
+    want = {n.lower() for n in (OUTPUT_MOD, *names) if n}
+    for name, _ in g.enabled_roots:
+        if name.lower() in want and name not in found:
+            found.append(name)
+    return found
+
+
+def check_clean(g, out_names=()):
+    """Like PGPatcher refusing to run with DynDOLOD/TexGen output enabled: heads must be generated from the
+    original meshes, with PGPatcher run afterwards over the result. This tool's own earlier output must be
+    disabled too, so nothing is built on what it generated last time."""
+    pg = g.generated_outputs(PGPATCHER_MARKERS)
+    own = own_outputs(g, out_names)
+    if not pg and not own:
+        return
+    lines = []
+    if pg:
+        lines.append(tr("PGPatcher's output is enabled: {mods}.").format(mods=", ".join(f"'{n}'" for n in pg)))
+    if own:
+        lines.append(tr("This tool's earlier output is enabled: {mods}.").format(
+            mods=", ".join(f"'{n}'" for n in own)))
+    lines.append(tr("Disable both PGPatcher's output mod and this tool's output mod in your mod manager, then run this tool "
+                    "again. Afterwards, enable the new output mod and PGPatcher's output mod, and re-run PGPatcher "
+                    "so it patches the new heads."))
+    raise GeneratedOutputEnabled("\n\n".join(lines))
 
 
 def require(g, rel, mod):
@@ -249,7 +268,7 @@ def main(argv=None):
     out = Path(a.out).resolve() if a.out else g.mods_dir / OUTPUT_MOD
     if a.morphs_only:
         return morphs_only(a, g, out)
-    check_clean(g)
+    check_clean(g, [out.name])
     try:
         pyn_dir = heads.load_pynifly(a.pynifly)
     except FileNotFoundError as e:

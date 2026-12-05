@@ -161,13 +161,15 @@ class App(tk.Tk):
         self.after(200, self.startup_check)
 
     def startup_check(self):
-        """Like PGPatcher at launch: refuse to continue while PGPatcher output is enabled."""
+        """Like PGPatcher at launch: refuse to continue while PGPatcher's output or this tool's own output
+        mod is enabled."""
         if not self.folder.get():
             return
         try:
             src = {"mo2": self.folder.get(), "profile": self.profile.get() or None} if self.source.get() == "mo2" \
                 else {"data": self.folder.get()}
-            tool.check_clean(tool.gamefiles.GameFiles(**src))
+            out = self.out.get().strip()
+            tool.check_clean(tool.gamefiles.GameFiles(**src), [Path(out).name] if out else [])
         except tool.GeneratedOutputEnabled as e:
             self.write(f"STOPPED: {e}\n")
             self.close_only(str(e))
