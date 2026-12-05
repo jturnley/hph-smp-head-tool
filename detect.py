@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 import gamefiles
 import heads
 import hph_smp_tool as tool
+import outdir
 
 # (key, name, download page). Names are product names and stay untranslated.
 MODS = {
@@ -43,7 +44,7 @@ def detect(mo2=None, profile=None, data=None):
     r = Found()
     try:
         src = {"mo2": mo2, "profile": profile or None} if mo2 else {"data": data}
-        g = gamefiles.GameFiles(**src, exclude_mods=[tool.OUTPUT_MOD, tool.MALE_OUTPUT_MOD])
+        g = gamefiles.GameFiles(**src, exclude_mods=[tool.OUTPUT_MOD, *outdir.LEGACY_NAMES])
     except Exception as e:                      # an unreadable folder or profile: shown, not fatal
         r.error = f"{type(e).__name__}: {e}"
         return r

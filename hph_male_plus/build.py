@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 import tempfile
 from pathlib import Path
 
-from . import fit, hph_tool_path, morphs, plugin, sources
+from . import fit, hph_tool_path, morphs, plugin, shared_output, sources
 
 MALE_NIF = r"meshes\HPHP\head\malehead.nif"
 SHAPE_NAME = "MaleHead_HPHP"
@@ -30,6 +30,7 @@ class Result:
     packs: dict = field(default_factory=dict)     # expression pack -> {"male": n, "hphp": n, "source": "mod: path"}
     fit: object = None                            # fit.FitResult (for the FaceGen conversion)
     dry_head: object = None                       # dry run: the head written to a temporary folder for FaceGen
+    claimed: object = None                        # files in `out` before this run (outdir.claim), for outdir.record
     m_head: object = None                         # sources.Head of HPH male
     generated: list = field(default_factory=list) # PGPatcher output mods read as if disabled
 
@@ -77,7 +78,10 @@ def verify_nif(path, nverts, ntris):
 
 def check_out(out: Path):
     """Refuse to write into a folder that holds something else (an existing mod, say)."""
-    if out.exists() and any(out.iterdir()) and not (out / OUTPUT_MARKER).is_file():
+    od = shared_output()
+    try:
+        od.check(out)
+    except od.NotOurFolder:
         raise NotOutputFolder(str(out))
 
 
@@ -119,6 +123,7 @@ def generate(mo2, profile, out, *, dry_run=False, pynifly=None, exclude=(), sett
         res.stats[f"{s.kind} TRI morphs"] = len(s.tri.morphs)
         res.stats[f"{s.kind} TRI frame residual"] = s.residual
     if dry_run:
+        check_out(Path(out))
         # Nothing goes into `out`, but a dry FaceGen run still needs the head to measure against.
         tmp = Path(tempfile.mkdtemp(prefix="hph_male_plus_dry_"))
         res.dry_head = tmp / Path(MALE_NIF).name
@@ -126,6 +131,8 @@ def generate(mo2, profile, out, *, dry_run=False, pynifly=None, exclude=(), sett
         return res
     out = Path(out)
     check_out(out)
+    # The output is shared with the women's side: remove only what this side wrote last time.
+    res.claimed = shared_output().claim(out, "men")
     tf = morphs._trifile()
     nif_path = out / MALE_NIF
     nif_path.parent.mkdir(parents=True, exist_ok=True)
@@ -143,7 +150,6 @@ def generate(mo2, profile, out, *, dry_run=False, pynifly=None, exclude=(), sett
     res.stats["plugin problems"] = len(plugin_problems)
     (out / ini_rel).parent.mkdir(parents=True, exist_ok=True)
     (out / ini_rel).write_text(ini_text, encoding="utf-8")
-    (out / OUTPUT_MARKER).write_text("HPH Male Plus output. Generated locally; don't redistribute.\n", encoding="utf-8")
     (out / REPORT).write_text(json.dumps({"inputs": res.inputs, "stats": res.stats, "files": files,
                                           "packs": res.packs, "problems": problems}, indent=2, default=float),
                             encoding="utf-8")

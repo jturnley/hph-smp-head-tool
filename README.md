@@ -63,23 +63,25 @@ The mod contains only the app. It adds no files that the game loads. (The output
 ## Using the app
 
 1. Run `HPH SMP Head Tool.exe`. If it's installed inside a portable MO2 instance or Skyrim's Data folder, the game setup is filled in for you.
-2. **Setup:** choose Mod Organizer 2 (its folder and profile) or Vortex / a Data folder. The page lists what's installed and says if generated output has to be disabled first. Leave the output mods at their defaults, `<MO2>\mods\HPH_SMP_Head_Output` and `<MO2>\mods\HPH_Male_Plus_Output`; with Vortex or a manual install, choose two folders and install them as mods afterwards.
+2. **Setup:** choose Mod Organizer 2 (its folder and profile) or Vortex / a Data folder. The page lists what's installed and says if generated output has to be disabled first. Leave the output mod at its default, `<MO2>\mods\HPHP_Tool_Output`; with Vortex or a manual install, choose a folder and install it as a mod afterwards. Women's and men's heads both go into it.
 3. **Women's heads** and **Men's heads:** choose what to do. Options that need a mod you don't have are greyed out, with the reason.
 4. **Run:** check the summary and click **Start**. A full run takes a few minutes. Try **Dry run** first to see what would change.
-5. In your mod manager, enable the output mods and place them **below** (so they win over) every mod whose heads they replace. Enable their plugins, if any (`HPHP Male.esp`, `HPHP Heads - *.esp`, `HPHP Male Heads - *.esp`), and keep them last.
+5. In your mod manager, enable the output mod and place it **below** (so it wins over) every mod whose heads it replaces. Enable their plugins, if any (`HPHP Male.esp`, `HPHP Heads - *.esp`, `HPHP Male Heads - *.esp`), and keep them last.
 
 ### PGPatcher users
 
-Like PGPatcher does with DynDOLOD and TexGen output, this tool won't run while PGPatcher's output mod or its own earlier output is enabled, so heads are always built from the original meshes. It recognises PGPatcher's output by the files PGPatcher writes into it, and its own by the marker files it writes (or the names `HPH_SMP_Head_Output` and `HPH_Male_Plus_Output`, or your chosen output folders' names), whatever the mods are called. The order is:
+Like PGPatcher does with DynDOLOD and TexGen output, this tool won't run while PGPatcher's output mod or its own earlier output is enabled, so heads are always built from the original meshes. It recognises PGPatcher's output by the files PGPatcher writes into it, and its own by the marker files it writes (or the name `HPHP_Tool_Output`, the names of the two output mods before 2.0.0, `HPH_SMP_Head_Output` and `HPH_Male_Plus_Output`, or your chosen output folder's name), whatever the mods are called. The order is:
 
-1. Disable PGPatcher's output mod (e.g. `pg_output`) and both of this tool's output mods.
+1. Disable PGPatcher's output mod (e.g. `pg_output`) and this tool's output mod.
 2. Run this tool.
-3. Enable the output mods and PGPatcher's output mod again.
+3. Enable the output mod and PGPatcher's output mod again.
 4. Run PGPatcher as usual so it patches the new heads.
 
 Whenever you change NPC or head mods, do all four steps again.
 
-The output folders are replaced on every run. The tool refuses to write into a non-empty folder it didn't create.
+Each run replaces what it made last time in the output folder: a women's run replaces the women's files and a men's run the men's, so running only one keeps the other's files. Each side lists its files in the folder (`hph_smp_tool_files.txt`, `hph_male_plus_files.txt`). Where both write the same file, a plugin's RaceMenu `morphs.ini` or a MuFacialExpressionExtended ini, each keeps its own lines in it. The tool refuses to write into a non-empty folder it didn't create.
+
+**Upgrading from 1.x:** 1.x wrote women's heads to `HPH_SMP_Head_Output` (and the separate HPH Male Plus tool wrote `HPH_Male_Plus_Output`). Disable or remove those, then run the tool for women and men to fill `HPHP_Tool_Output`.
 
 From the command line (the exe takes the same arguments and writes its log to `%TEMP%\hph_smp_tool.log`):
 
@@ -121,7 +123,7 @@ Every FaceGen head is listed in `hph_smp_report.csv` with its action and a reaso
 
 ## Men's heads
 
-The male High Poly Head+ is built on your PC each run, from your own High Poly Head and High Poly Head+ installs: HPH female is registered onto HPH male, and HPH+ follows it through its binding to HPH female, so the male head has HPH+'s 5,939-vertex mesh and UVs. Its expressions are HPH+'s own, turned and scaled to the male shape; its character-creation and race morphs (and SkinnyMorph) come from HPH male. The output, `HPH_Male_Plus_Output`, holds the head, its TRIs and expression packs, `HPHP Male.esp` and its `morphs.ini`. RaceMenu then offers it for male characters of every race except Argonians and Khajiit.
+The male High Poly Head+ is built on your PC each run, from your own High Poly Head and High Poly Head+ installs: HPH female is registered onto HPH male, and HPH+ follows it through its binding to HPH female, so the male head has HPH+'s 5,939-vertex mesh and UVs. Its expressions are HPH+'s own, turned and scaled to the male shape; its character-creation and race morphs (and SkinnyMorph) come from HPH male. The output mod (`HPHP_Tool_Output`, shared with the women's heads) holds the head, its TRIs and expression packs, `HPHP Male.esp` and its `morphs.ini`. RaceMenu then offers it for male characters of every race except Argonians and Khajiit.
 
 - **Convert male NPC heads** (`--facegen`): every male NPC FaceGen head on HPH male's mesh is converted, sculpt carried over, and the HPH male head parts they use switch to the male HPH+ head. Head parts that share files switch together, and only when every head using them converts.
 - **Include NPCs on the game's own male head** (`--vanilla`): converted too, and given the male HPH+ head part through small ESL-flagged override plugins, `HPHP Male Heads - <plugin>.esp`. Enable them all, after every other plugin.

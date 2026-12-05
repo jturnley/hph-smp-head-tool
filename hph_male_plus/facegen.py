@@ -24,14 +24,12 @@ from pathlib import Path
 
 import numpy as np
 
-from . import build, hph_tool_path, morphs, plugin, pynifly_path, smp, sources
+from . import build, hph_tool_path, morphs, plugin, pynifly_path, shared_output, smp, sources
 
 FACEGEOM = r"meshes\actors\character\facegendata\facegeom"
 FACEGENMORPHS = r"meshes\actors\character\facegenmorphs"
 REPORT = "hph_male_plus_facegen.csv"
-MANIFEST = "hph_male_plus_facegen_files.txt"     # what the last FaceGen run wrote, removed before the next one
 STOCK_BONES = {"NPC Head [Head]", "NPC Spine2 [Spn2]"}
-SMP_OUTPUT_MOD = "HPH_SMP_Head_Output"     # its morphs.ini lines must be kept when ours are merged in
 TRI_FOR_KIND = {"tri": morphs.MALE_TARGETS["tri"], "chargen": morphs.MALE_TARGETS["chargen"],
                 "race": morphs.MALE_TARGETS["race"]}
 
@@ -405,8 +403,8 @@ def _base_verts(g, rec, m_head, matches):
 
 def write_head_parts(g_all, out, converted_groups, plan, recs, pack_files):
     """Male HPH+ NIF and TRIs at every converted head part's paths; morphs.ini lines adding the male packs to each
-    chargen TRI, merged into the winning morphs.ini of the head part's plugin (`g_all` must see the HPH SMP Head
-    Tool's output, so its lines survive). Returns {"files": n, "head parts": n, "ini": [rel paths]}."""
+    chargen TRI, in a block of their own in the plugin's morphs.ini in the output (the load order's copy, plus the
+    women's block when there is one). Returns {"files": n, "head parts": n, "ini": [rel paths]}."""
     _, headparts, _, _ = _tool()
     eds = sorted(e for e in recs if plan.groups.get(e) in converted_groups)
     src = {"model": out / build.MALE_NIF, **{k: out / v for k, v in TRI_FOR_KIND.items()}}
@@ -438,12 +436,9 @@ def write_head_parts(g_all, out, converted_groups, plan, recs, pack_files):
         new = [ln for ln in dict.fromkeys(lines) if ln.split("=", 1)[1].split(",")[0].strip().lower() not in have]
         if not new:
             continue
-        dst = out / rel
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        block = "\r\n".join(([""] if text.strip() else [])
-                            + ["# Added by HPH Male Plus: male HPH+ expression packs for head parts switched to it"]
-                            + new)
-        dst.write_text(text.rstrip("\r\n") + block + "\r\n", encoding="utf-8", newline="")
+        od = shared_output()        # the women's side may have its own block in the same file
+        od.write_block(out, rel, text, "men",
+                       od.HEADERS["men"] + ": male HPH+ expression packs for head parts switched to it", new)
         inis.append(rel)
     return {"files": len(written), "head parts": len(eds), "ini": inis}
 
@@ -477,12 +472,11 @@ def write_mfee(g_all, out, stage, tri_paths, hp, base_tri):
         if not key.endswith(".ini"):
             continue
         text = path.read_text(encoding="utf-8-sig", errors="replace")
-        lines, changed = [], False
-        for line in text.splitlines():
+        edits = {}
+        for i, line in enumerate(text.splitlines()):
             m = re.match(r"(\s*ExtensionFile\s*=\s*)(.*)$", line, re.I)
             parts = [x.strip() for x in m.group(2).split(",")] if m else []
             if len(parts) < 2 or headparts.mesh_path(parts[0]).lower() not in tri_paths:
-                lines.append(line)
                 continue
             new = [parts[0]]
             for morph in parts[1:]:
@@ -512,40 +506,17 @@ def write_mfee(g_all, out, stage, tri_paths, hp, base_tri):
                                      "for male HPH+ head parts")
                 if made[rel.lower()]:
                     new.append(made[rel.lower()])
-            changed = True
-            if len(new) > 1:
-                lines.append(m.group(1) + ", ".join(new))
-        if changed:
+            edits[i] = m.group(1) + ", ".join(new) if len(new) > 1 else None
+        if edits:
             sub = os.path.dirname(os.path.relpath(key, gamefiles.norm(MFEE_DIR)))
-            dst = out / MFEE_DIR / sub / path.name
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            dst.write_text("\r\n".join(lines) + "\r\n", encoding="utf-8", newline="")
-            notes.append(f"MFEE: {dst.name} pointed at male HPH+ copies of its morphs")
+            rel = os.path.normpath(os.path.join(MFEE_DIR, sub, path.name))
+            # the women's side may change other lines of the same file
+            shared_output().write_edits(out, rel, text, "men", edits)
+            notes.append(f"MFEE: {path.name} pointed at male HPH+ copies of its morphs")
     return notes
 
 
 # ---------------------------------------------------------------- the run
-
-def _remove_previous(out):
-    """Delete the files the previous FaceGen run listed, so heads and head parts it switched don't linger."""
-    m = out / MANIFEST
-    if not m.is_file():
-        return
-    for line in m.read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            (out / line.strip()).unlink(missing_ok=True)
-    m.unlink()
-    for d, _, files in os.walk(out, topdown=False):
-        if not files and not os.listdir(d):
-            os.rmdir(d)
-
-
-def _write_manifest(out, res):
-    keep = {f.lower() for f in res.files} | {x.lower() for x in (build.REPORT, build.OUTPUT_MARKER, MANIFEST)}
-    mine = sorted(str(p.relative_to(out)) for p in out.rglob("*") if p.is_file()
-                  and str(p.relative_to(out)).lower() not in keep)
-    (out / MANIFEST).write_text("".join(f"{m}\n" for m in mine), encoding="utf-8")
-
 
 @dataclass
 class FaceGenResult:
@@ -586,7 +557,7 @@ def convert_all(mo2, profile, out, res, *, workers=None, only=None, dry_run=Fals
     generated = g.generated
     src = {"data": str(data)} if data else {"mo2": str(mo2), "profile": profile}
     g_all = gamefiles.GameFiles(**src,
-                                exclude_mods=["HPH_Male_Plus_Output", out.name] + list(generated))
+                                exclude_mods=[*sources.EXCLUDE_DEFAULT, out.name] + list(generated))
     m_head = res.m_head
     pyn_dir = heads.load_pynifly(pynifly_path(pynifly))
     predator = xml_src = None
@@ -594,8 +565,7 @@ def convert_all(mo2, profile, out, res, *, workers=None, only=None, dry_run=Fals
         predator, xml_src = g.find(heads.PREDATOR_REF_REL), g.find(heads.XML_REL)
         if not predator or not xml_src:
             raise MissingSMPReference(heads.PREDATOR_REF_REL if not predator else heads.XML_REL)
-    if not dry_run:
-        _remove_previous(out)
+    # What the last run wrote was removed by build.generate (outdir.claim); cli records this run's files.
     stage = Path(tempfile.mkdtemp(prefix="hph_male_plus_"))
     g.stage = stage
     try:
@@ -715,8 +685,6 @@ def convert_all(mo2, profile, out, res, *, workers=None, only=None, dry_run=Fals
         cand_groups = {plan.groups[info[k]["head"].lower()] for k in info
                        if info[k].get("kind") == KIND_HPH and info[k]["head"].lower() in plan.groups}
         blockers = [(sorted(members[gid])[:4], plan.bad[gid]) for gid in sorted(cand_groups & set(plan.bad))]
-        if not dry_run:
-            _write_manifest(out, res)
         ok = [r for r in rows if r["action"] and r["status"] in ("ok", "planned")]
         return FaceGenResult(counts, len(ok), hp_info, report, blockers, generated,
                              vanilla=sum(1 for r in ok if r["layout"] == KIND_VANILLA),

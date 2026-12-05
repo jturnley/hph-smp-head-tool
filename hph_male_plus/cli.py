@@ -11,7 +11,7 @@ from pathlib import Path
 from . import hph_tool_path
 from .i18n import tr, trn
 
-OUTPUT_MOD = "HPH_Male_Plus_Output"
+OUTPUT_MOD = "HPHP_Tool_Output"       # outdir.DEFAULT_NAME: shared with the women's side
 
 
 def build_parser():
@@ -167,6 +167,18 @@ def _facegen(a, mo2, out, res):
 
 
 def main(argv=None):
+    run = {}
+    try:
+        return _main(argv, run)
+    finally:
+        # List what this side wrote into the shared output, also after a failure, so the next run removes it.
+        res = run.get("res")
+        if res is not None and res.claimed is not None:
+            from . import shared_output
+            shared_output().record(run["out"], "men", res.claimed)
+
+
+def _main(argv, run):
     a = build_parser().parse_args(argv)
     mo2 = Path(a.mo2) if a.mo2 else None
     if mo2 and not (mo2 / "ModOrganizer.ini").is_file():
@@ -214,6 +226,7 @@ def main(argv=None):
         print(tr("{folder} already holds other files. Choose an empty folder or a previous output folder.")
               .format(folder=e.args[0]), file=sys.stderr)
         return 2
+    run["res"], run["out"] = res, out
     for key, value in res.inputs.items():
         print(_input_line(key, value))
     _summary(res)
@@ -256,8 +269,8 @@ def main(argv=None):
         if fr is None:
             print(tr("NPCs keep their own heads; run again with --facegen to convert them."))
         else:
-            print(tr("Place {folder} below High Poly Head, your NPC mods and HPH_SMP_Head_Output in your mod manager, so "
-                     "its heads win.").format(folder=out.name))
+            print(tr("Place {folder} below High Poly Head and your NPC mods in your mod manager, so its heads win.")
+                  .format(folder=out.name))
             if fr.npc_plugins:
                 print(tr("Enable {plugin} and every 'HPHP Male Heads' plugin, after every other "
                          "plugin.").format(plugin=plugin.PLUGIN_NAME))

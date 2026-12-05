@@ -8,7 +8,7 @@ from pathlib import Path
 from . import hph_tool_path, pynifly_path
 
 # The HPH SMP Head Tool's output replaces HPH's FemaleHead.nif with an HPH+ head; never read it as "HPH female".
-EXCLUDE_DEFAULT = ("HPH_SMP_Head_Output", "HPH_Male_Plus_Output")
+EXCLUDE_DEFAULT = ("HPHP_Tool_Output", "HPH_SMP_Head_Output", "HPH_Male_Plus_Output")   # the output, then the 1.x ones
 
 P_NIF = r"meshes\HPHP\head\femalehead.nif"
 P_TRIS = {"tri": r"meshes\HPHP\head\femalehead.tri",

@@ -36,6 +36,13 @@ def hph_tool_path(path=None):
     return p
 
 
+def shared_output():
+    """The tool's `outdir` module: the output mod both sides write into, and what each side owns in it."""
+    hph_tool_path()
+    import outdir
+    return outdir
+
+
 # PyNifly (GPLv3) ships with this tool: its `pyn` package and NiflyDLL.dll, laid out as in its io_scene_nifly folder.
 BUNDLED_PYNIFLY = TOOL_DIR / "third_party" / "pynifly"
 

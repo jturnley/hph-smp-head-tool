@@ -191,11 +191,11 @@ msgstr ""
 msgid "This was a test run limited by --only: head parts weren't switched, so these heads are for checking the meshes, not for the game."
 msgstr ""
 
-#: hph_male_plus/cli.py:180
+#: hph_male_plus/cli.py:192
 msgid "--out is needed with --data: choose a folder for the output mod."
 msgstr ""
 
-#: hph_male_plus/cli.py:189
+#: hph_male_plus/cli.py:201
 msgid "--smp, --vanilla and --only only work together with --facegen."
 msgstr ""
 
@@ -227,7 +227,7 @@ msgstr[1] ""
 msgid "The list of every FaceGen head and what happened to it is in {report}."
 msgstr ""
 
-#: hph_male_plus/cli.py:257
+#: hph_male_plus/cli.py:270
 msgid "NPCs keep their own heads; run again with --facegen to convert them."
 msgstr ""
 
@@ -279,47 +279,47 @@ msgstr[1] ""
 msgid "These head parts couldn't switch: {parts} ({reason})."
 msgstr ""
 
-#: hph_male_plus/cli.py:173
+#: hph_male_plus/cli.py:185
 msgid "No ModOrganizer.ini was found in {folder}."
 msgstr ""
 
-#: hph_male_plus/cli.py:176
+#: hph_male_plus/cli.py:188
 msgid "No Skyrim.esm was found in {folder}, so it isn't a Skyrim Data folder."
 msgstr ""
 
-#: hph_male_plus/cli.py:193
+#: hph_male_plus/cli.py:205
 msgid "Reading MO2 at {mo2}."
 msgstr ""
 
-#: hph_male_plus/cli.py:195
+#: hph_male_plus/cli.py:207
 msgid "Reading the Data folder {folder}."
 msgstr ""
 
-#: hph_male_plus/cli.py:221
+#: hph_male_plus/cli.py:234
 msgid "Dry run: nothing was written. These files would go to {folder}:"
 msgstr ""
 
-#: hph_male_plus/cli.py:223
+#: hph_male_plus/cli.py:236
 msgid "Wrote these files to {folder}:"
 msgstr ""
 
-#: hph_male_plus/cli.py:227
+#: hph_male_plus/cli.py:240
 msgid "The written mesh failed its check; see {report}."
 msgstr ""
 
-#: hph_male_plus/cli.py:230
+#: hph_male_plus/cli.py:243
 msgid "The written plugin failed its check; see {report}."
 msgstr ""
 
-#: hph_male_plus/cli.py:234
+#: hph_male_plus/cli.py:247
 msgid "{mod} is generated output (PGPatcher), so it was read as if disabled; the original files under it were used."
 msgstr ""
 
-#: hph_male_plus/cli.py:253
+#: hph_male_plus/cli.py:266
 msgid "To use the head, install {folder} as a mod in your mod manager and enable {plugin}. RaceMenu then offers it as a face for male characters of every race except Argonians and Khajiit."
 msgstr ""
 
-#: hph_male_plus/cli.py:265
+#: hph_male_plus/cli.py:278
 msgid "Then run PGPatcher again, so its output is rebuilt from the converted heads."
 msgstr ""
 
@@ -329,38 +329,38 @@ msgid_plural "DeepFit is installed, so it moves {n} mouth bones instead of physi
 msgstr[0] ""
 msgstr[1] ""
 
-#: hph_male_plus/cli.py:185
+#: hph_male_plus/cli.py:197
 msgid "The HPH SMP Head Tool's source wasn't found at {folder}."
 msgstr ""
 
-#: hph_male_plus/cli.py:210
+#: hph_male_plus/cli.py:222
 msgid "{path} doesn't match HPH male's head ({detail})."
 msgstr ""
 
-#: hph_male_plus/cli.py:214
+#: hph_male_plus/cli.py:226
 msgid "{folder} already holds other files. Choose an empty folder or a previous output folder."
 msgstr ""
 
-#: hph_male_plus/cli.py:259
-msgid "Place {folder} below High Poly Head, your NPC mods and HPH_SMP_Head_Output in your mod manager, so its heads win."
+#: hph_male_plus/cli.py:272
+msgid "Place {folder} below High Poly Head and your NPC mods in your mod manager, so its heads win."
 msgstr ""
 
-#: hph_male_plus/cli.py:202
+#: hph_male_plus/cli.py:214
 msgid "{path} isn't in the load order. Install High Poly Head SE and High Poly Head+."
 msgstr ""
 
-#: hph_male_plus/cli.py:205
+#: hph_male_plus/cli.py:217
 msgid "No copy of {path} has the expected layout ({detail})."
 msgstr ""
 
-#: hph_male_plus/cli.py:242
+#: hph_male_plus/cli.py:255
 msgid "--smp needs [Predator] High Poly Head SMP - Lips and Throat (LoversLab, an adult site), but {path} isn't in the load order."
 msgstr ""
 
-#: hph_male_plus/cli.py:246
+#: hph_male_plus/cli.py:259
 msgid "--vanilla needs the game's male head mesh, but {path} wasn't found in the game's archives."
 msgstr ""
 
-#: hph_male_plus/cli.py:262
+#: hph_male_plus/cli.py:275
 msgid "Enable {plugin} and every 'HPHP Male Heads' plugin, after every other plugin."
 msgstr ""

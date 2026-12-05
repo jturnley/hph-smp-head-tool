@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QButtonGroup, QComboBox, QFrame, QHBoxLayout, QLa
 
 import detect
 import hph_smp_tool as tool
+import outdir
 from i18n import tr
 
 from . import theme
@@ -127,7 +128,7 @@ class Window(QMainWindow):
 
     def build_setup(self):
         p = Page(tr("Setup"), tr("Point the tool at your game. It reads your load order and never changes an "
-                                 "existing file; everything it makes goes into new output mods."))
+                                 "existing file; everything it makes goes into a new output mod."))
         self.block = Banner("bad")
         self.block.title.setText(tr("Generated output is enabled"))
         self.block.add_button(tr("Check again"), self.redetect)
@@ -172,12 +173,11 @@ class Window(QMainWindow):
         row.addWidget(recheck)
         req.lay.addLayout(row)
 
-        out = p.add(Card(tr("Output mods"), tr("Each run replaces these folders. Install or enable them in your mod "
-                                               "manager afterwards.")))
-        self.women_out = PathField()
-        out.add(field_row(tr("Women's heads"), self.women_out))
-        self.men_out = PathField()
-        out.add(field_row(tr("Men's heads"), self.men_out))
+        out = p.add(Card(tr("Output mod"), tr("Women's and men's heads go into this one folder. Each run replaces "
+                                              "what it made last time; running only the women or only the men keeps "
+                                              "the other's files. Install or enable it in your mod manager afterwards.")))
+        self.out_dir = PathField()
+        out.add(field_row(tr("Folder"), self.out_dir))
 
         adv = p.add(Card(tr("Advanced")))
         self.exclude = PathField()
@@ -295,8 +295,7 @@ class Window(QMainWindow):
 
         self.result = p.add(Banner("info"))
         self.result.hide()
-        self.open_w = self.result.add_button(tr("Open women's output"), lambda: self.open_folder(self.women_out.text()))
-        self.open_m = self.result.add_button(tr("Open men's output"), lambda: self.open_folder(self.men_out.text()))
+        self.open_o = self.result.add_button(tr("Open output"), lambda: self.open_folder(self.out_dir.text()))
         self.open_r = self.result.add_button(tr("Open report"), self.open_report)
         p.finish()
         return p
@@ -308,8 +307,7 @@ class Window(QMainWindow):
         self.profile.currentIndexChanged.connect(lambda _: self.redetect())
         for row in (self.w_on, self.w_convert, self.w_smp, self.m_on, self.m_npcs):
             row.toggled.connect(lambda _: self.refresh_options())
-        for w in (self.women_out, self.men_out):
-            w.changed.connect(lambda _: self.update_summary())
+        self.out_dir.changed.connect(lambda _: self.update_summary())
 
     def is_mo2(self):
         return self.src_mo2.isChecked()
@@ -405,10 +403,8 @@ class Window(QMainWindow):
         else:
             self.status["deepfit"].set("optional", tr("Not installed."))
         if f.mods_dir:
-            if not self.women_out.text():
-                self.women_out.setText(str(Path(f.mods_dir) / tool.OUTPUT_MOD))
-            if not self.men_out.text():
-                self.men_out.setText(str(Path(f.mods_dir) / tool.MALE_OUTPUT_MOD))
+            if not self.out_dir.text():
+                self.out_dir.setText(str(Path(f.mods_dir) / tool.OUTPUT_MOD))
         if f.blocked:
             self.block.text.setText(f.blocked)
             self.block.show()
@@ -481,11 +477,11 @@ class Window(QMainWindow):
             raise ValueError(tr("Disable the generated output listed on the Setup page first."))
         if not (f.found["hph"] and f.found["hphp"]):
             raise ValueError(tr("High Poly Head and High Poly Head+ are both required. See the Setup page."))
+        if (women or men) and not self.out_dir.text():
+            raise ValueError(tr("Choose a folder for the output mod on the Setup page."))
         if women:
-            if not self.women_out.text():
-                raise ValueError(tr("Choose a folder for the women's output mod on the Setup page."))
             mode = ("both" if self.w_smp.isChecked() else "hphp") if self.w_convert.isChecked() else "smp"
-            a = [mode, *src, "--out", self.women_out.text(), *common]
+            a = [mode, *src, "--out", self.out_dir.text(), *common]
             if self.bsarch.text():
                 a += ["--bsarch", self.bsarch.text()]
             if self.w_smp.isChecked():
@@ -500,9 +496,7 @@ class Window(QMainWindow):
                 a.append("--dry-run")
             jobs.append(("women", a))
         if men:
-            if not self.men_out.text():
-                raise ValueError(tr("Choose a folder for the men's output mod on the Setup page."))
-            a = [*src, "--out", self.men_out.text(), *common]
+            a = [*src, "--out", self.out_dir.text(), *common]
             if self.m_npcs.isChecked():
                 a.append("--facegen")
                 if self.m_vanilla.isChecked():
@@ -512,8 +506,6 @@ class Window(QMainWindow):
             if dry:
                 a.append("--dry-run")
             jobs.append(("men", a))
-        if women and men and Path(self.women_out.text()).resolve() == Path(self.men_out.text()).resolve():
-            raise ValueError(tr("The women's and men's output mods need different folders."))
         return jobs
 
     def update_summary(self):
@@ -545,7 +537,7 @@ class Window(QMainWindow):
         busy = bool(self.worker and self.worker.isRunning())
         self.run_btn.setEnabled(not why and not busy)
         self.why_not.setText(why)
-        self.morphs_btn.setEnabled(not busy and bool(self.found and not self.found.error and self.women_out.text()))
+        self.morphs_btn.setEnabled(not busy and bool(self.found and not self.found.error and self.out_dir.text()))
 
     def start(self, jobs=None):
         try:
@@ -574,7 +566,7 @@ class Window(QMainWindow):
         folder = self.folder.text()
         src = (["--mo2", folder] + (["--profile", self.profile.currentText()] if self.profile.currentText() else [])
                if self.is_mo2() else ["--data", folder])
-        a = ["both", *src, "--out", self.women_out.text(), "--morphs-only"]
+        a = ["both", *src, "--out", self.out_dir.text(), "--morphs-only"]
         if self.pynifly.text():
             a += ["--pynifly", self.pynifly.text()]
         self.start([("morphs", a)])
@@ -629,16 +621,15 @@ class Window(QMainWindow):
         elif "morphs" in self.ran_jobs:
             notes.append(tr("The morph extensions of the women's HPH+ heads were updated."))
         else:
-            notes.append(tr("Install or enable the output mods in your mod manager, below High Poly Head and your NPC "
-                            "mods, so their heads win."))
+            notes.append(tr("Install or enable the output mod in your mod manager, below High Poly Head and your NPC "
+                            "mods, so its heads win."))
             if "men" in self.ran_jobs:
                 notes.append(tr("Enable HPHP Male.esp, and every 'HPHP Male Heads' plugin if there are any, after "
                                 "every other plugin."))
             notes.append(tr("Then run PGPatcher again, so it patches the new heads."))
         self.result.title.setText(tr("Done"))
         self.result.text.setText("\n".join(notes))
-        self.open_w.setVisible("women" in self.ran_jobs or "morphs" in self.ran_jobs)
-        self.open_m.setVisible("men" in self.ran_jobs)
+        self.open_o.setVisible(True)
         self.open_r.setVisible(bool(self.reports))
         self.result.show()
         self.update_summary()
@@ -664,8 +655,12 @@ class Window(QMainWindow):
             self.folder.setText(folder)
         self.source_changed_quiet()
         self.fill_profiles(s.get("profile"))
-        self.women_out.setText(s.get("women_out", s.get("out", "")))
-        self.men_out.setText(s.get("men_out", ""))
+        old = s.get("women_out") or s.get("out") or ""
+        if "output" in s:
+            self.out_dir.setText(s["output"])
+        elif old and Path(old).name not in outdir.LEGACY_NAMES:    # a folder of the user's own choosing, kept
+            self.out_dir.setText(old)
+        # otherwise the default, HPHP_Tool_Output, is filled in once the setup is read
         self.exclude.setText(s.get("exclude", ""))
         self.pynifly.setText(s.get("pynifly", ""))
         self.bsarch.setText(s.get("bsarch", ""))
@@ -714,8 +709,8 @@ class Window(QMainWindow):
 
     def save_settings(self):
         s = {"source": "mo2" if self.is_mo2() else "data", "folder": self.folder.text(),
-             "profile": self.profile.currentText(), "women_out": self.women_out.text(),
-             "men_out": self.men_out.text(), "exclude": self.exclude.text(), "pynifly": self.pynifly.text(),
+             "profile": self.profile.currentText(), "output": self.out_dir.text(),
+             "exclude": self.exclude.text(), "pynifly": self.pynifly.text(),
              "bsarch": self.bsarch.text(), "workers": self.workers.value(), "women_on": self.w_on.isChecked(),
              "w_convert": self.w_convert.isChecked(), "w_smp": self.w_smp.isChecked(),
              "w_vanilla": self.w_vanilla.isChecked(), "w_cotr": self.w_cotr.isChecked(),

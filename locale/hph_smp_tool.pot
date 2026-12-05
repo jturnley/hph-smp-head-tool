@@ -3,55 +3,71 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: hph_smp_tool.py:185
+#: hph_smp_tool.py:184
 msgid "DeepFit is installed and fits women's mouths too, so it moves their lips, throat and cheeks."
 msgstr ""
 
-#: hph_smp_tool.py:245
-msgid "Disable both PGPatcher's output mod and this tool's output mod in your mod manager, then run this tool again. Afterwards, enable the new output mod and PGPatcher's output mod, and re-run PGPatcher so it patches the new heads."
-msgstr ""
-
-#: hph_smp_tool.py:183
+#: hph_smp_tool.py:182
 msgid "DeepFit is installed but fits only men's mouths (MalesOnly = 1), so the women's SMP heads keep their lip physics."
 msgstr ""
 
-#: hph_smp_tool.py:372
+#: hph_smp_tool.py:250
+msgid "Disable both PGPatcher's output mod and this tool's output mod in your mod manager, then run this tool again. Afterwards, enable the new output mod and PGPatcher's output mod, and re-run PGPatcher so it patches the new heads."
+msgstr ""
+
+#: hph_smp_tool.py:400
 msgid "The output has no HPH+ head parts, so there are no morph extensions to carry over."
 msgstr ""
 
-#: hph_smp_tool.py:263
+#: hph_smp_tool.py:254
+msgid "Disable PGPatcher's output mod in your mod manager, then run this tool again. Afterwards, enable the new output mod and PGPatcher's output mod, and re-run PGPatcher so it patches the new heads."
+msgstr ""
+
+#: hph_smp_tool.py:258
+msgid "Disable this tool's output mod in your mod manager, then run this tool again. Afterwards, enable the new output mod, and re-run PGPatcher if you use it, so it patches the new heads."
+msgstr ""
+
+#: hph_smp_tool.py:280
 msgid "{mod} is required, but {path} wasn't found in your load order.\nInstall and enable it from {url}"
 msgstr ""
 
-#: hph_smp_tool.py:302
+#: hph_smp_tool.py:319
 msgid "[Predator] High Poly Head SMP isn't installed, so High Poly Head's own female head is the reference, and heads that already have SMP physics are left alone."
 msgstr ""
 
-#: hph_smp_tool.py:382
+#: hph_smp_tool.py:412
 msgid "Morph extensions updated for {count} HPH+ head part files."
 msgstr ""
 
-#: hph_smp_tool.py:585
+#: hph_smp_tool.py:615
 msgid "HP_Head.xml: the lips stop at the teeth; physics can't swing them into the mouth."
 msgstr ""
 
-#: hph_smp_tool.py:241
+#: hph_smp_tool.py:245
 msgid "PGPatcher's output is enabled: {mods}."
 msgstr ""
 
-#: hph_smp_tool.py:243
+#: hph_smp_tool.py:247
 msgid "This tool's earlier output is enabled: {mods}."
 msgstr ""
 
-#: hph_smp_tool.py:354
+#: hph_smp_tool.py:262
+msgid "Since version 2.0.0, women's and men's heads go into one output mod, {name}. Once it's built, you can remove {mods}."
+msgstr ""
+
+#: hph_smp_tool.py:373
 msgid "--morphs-only needs an output this tool made, and {folder} isn't one. Run the tool once without it first."
 msgstr ""
 
-#: hph_smp_tool.py:592
+#: hph_smp_tool.py:622
 msgid "Contact lip physics was not applied: DeepFit moves the lips."
 msgstr ""
 
-#: hph_smp_tool.py:589
+#: hph_smp_tool.py:197
+msgid "{folder} exists and wasn't made by this tool; choose an empty or new folder."
+msgstr ""
+
+#: hph_smp_tool.py:619
 msgid "HP_Head.xml: {count} mouth bones are moved by DeepFit, not by physics ({bones})."
 msgstr ""
 
@@ -63,51 +79,51 @@ msgstr ""
 msgid "Browse…"
 msgstr ""
 
-#: ui/window.py:423
+#: ui/window.py:419
 msgid "Needs [Predator] High Poly Head SMP - Lips and Throat, which isn't installed."
 msgstr ""
 
-#: ui/window.py:104 ui/window.py:129
+#: ui/window.py:105 ui/window.py:130
 msgid "Setup"
 msgstr ""
 
-#: ui/window.py:104 ui/window.py:201 ui/window.py:178
+#: ui/window.py:105 ui/window.py:201
 msgid "Women's heads"
 msgstr ""
 
-#: ui/window.py:104 ui/window.py:248 ui/window.py:180
+#: ui/window.py:105 ui/window.py:248
 msgid "Men's heads"
 msgstr ""
 
-#: ui/window.py:104 ui/window.py:269
+#: ui/window.py:105 ui/window.py:269
 msgid "Run"
 msgstr ""
 
-#: ui/window.py:114
+#: ui/window.py:115
 msgid "Read the guide"
 msgstr ""
 
-#: ui/window.py:129
-msgid "Point the tool at your game. It reads your load order and never changes an existing file; everything it makes goes into new output mods."
+#: ui/window.py:130
+msgid "Point the tool at your game. It reads your load order and never changes an existing file; everything it makes goes into a new output mod."
 msgstr ""
 
-#: ui/window.py:132
+#: ui/window.py:133
 msgid "Generated output is enabled"
 msgstr ""
 
-#: ui/window.py:133 ui/window.py:168
+#: ui/window.py:134 ui/window.py:169
 msgid "Check again"
 msgstr ""
 
-#: ui/window.py:134
+#: ui/window.py:135
 msgid "Close the tool"
 msgstr ""
 
-#: ui/window.py:143
+#: ui/window.py:144
 msgid "Mod Organizer 2"
 msgstr ""
 
-#: ui/window.py:145
+#: ui/window.py:146
 msgid "Vortex or a Data folder"
 msgstr ""
 
@@ -160,59 +176,59 @@ msgid "Start"
 msgstr ""
 
 #: ui/window.py:298
-msgid "Open women's output"
+msgid "Open output"
 msgstr ""
 
 #: ui/window.py:299
-msgid "Open men's output"
-msgstr ""
-
-#: ui/window.py:300
 msgid "Open report"
 msgstr ""
 
-#: ui/window.py:625
+#: ui/window.py:617
 msgid "Finished."
 msgstr ""
 
-#: ui/window.py:638
+#: ui/window.py:630
 msgid "Done"
 msgstr ""
 
-#: ui/window.py:119
+#: ui/window.py:120
 msgid "Free software under the GNU GPL, version 3."
 msgstr ""
 
-#: ui/window.py:138
+#: ui/window.py:139
 msgid "Your game"
 msgstr ""
 
-#: ui/window.py:156 ui/window.py:323 ui/window.py:706
+#: ui/window.py:157 ui/window.py:321 ui/window.py:701
 msgid "MO2 folder"
 msgstr ""
 
-#: ui/window.py:157 ui/window.py:325
+#: ui/window.py:158 ui/window.py:323
 msgid "The folder that holds ModOrganizer.ini."
 msgstr ""
 
-#: ui/window.py:160
+#: ui/window.py:161
 msgid "Profile"
 msgstr ""
 
-#: ui/window.py:162
+#: ui/window.py:163
 msgid "What's installed"
 msgstr ""
 
-#: ui/window.py:162
+#: ui/window.py:163
 msgid "Found in your load order. Physics and DeepFit options turn on by themselves when their mods are installed."
 msgstr ""
 
-#: ui/window.py:175
-msgid "Output mods"
+#: ui/window.py:176
+msgid "Output mod"
 msgstr ""
 
-#: ui/window.py:175
-msgid "Each run replaces these folders. Install or enable them in your mod manager afterwards."
+#: ui/window.py:176
+msgid "Women's and men's heads go into this one folder. Each run replaces what it made last time; running only the women or only the men keeps the other's files. Install or enable it in your mod manager afterwards."
+msgstr ""
+
+#: ui/window.py:180
+msgid "Folder"
 msgstr ""
 
 #: ui/window.py:182
@@ -355,210 +371,202 @@ msgstr ""
 msgid "Not started."
 msgstr ""
 
-#: ui/window.py:323 ui/window.py:706
+#: ui/window.py:321 ui/window.py:701
 msgid "Skyrim Data folder"
 msgstr ""
 
-#: ui/window.py:325
+#: ui/window.py:323
 msgid "The game's Data folder, which holds Skyrim.esm."
 msgstr ""
 
-#: ui/window.py:362
+#: ui/window.py:360
 msgid "Checking…"
 msgstr ""
 
-#: ui/window.py:364
+#: ui/window.py:362
 msgid "Choose your MO2 folder or Data folder first."
 msgstr ""
 
-#: ui/window.py:396 ui/window.py:385 ui/window.py:388 ui/window.py:390
+#: ui/window.py:394 ui/window.py:383 ui/window.py:386 ui/window.py:388
 msgid "Installed."
 msgstr ""
 
-#: ui/window.py:402
+#: ui/window.py:400
 msgid "Installed. It moves women's and men's mouths."
 msgstr ""
 
-#: ui/window.py:437
+#: ui/window.py:433
 msgid "DeepFit is installed and fits women's mouths too, so by default it moves their lips, throat and cheeks instead of physics."
 msgstr ""
 
-#: ui/window.py:451
+#: ui/window.py:447
 msgid "DeepFit is installed, so it moves the 13 mouth bones on men's heads instead of physics."
 msgstr ""
 
-#: ui/window.py:461
+#: ui/window.py:457
 msgid "Choose your MO2 folder or Data folder on the Setup page."
 msgstr ""
 
-#: ui/window.py:474
+#: ui/window.py:470
 msgid "Nothing is selected: turn on women's or men's heads."
 msgstr ""
 
-#: ui/window.py:477
+#: ui/window.py:473
 msgid "Still checking your setup."
 msgstr ""
 
-#: ui/window.py:479
+#: ui/window.py:475
 msgid "This setup couldn't be read. Check the folder on the Setup page."
 msgstr ""
 
-#: ui/window.py:481
+#: ui/window.py:477
 msgid "Disable the generated output listed on the Setup page first."
 msgstr ""
 
-#: ui/window.py:483
+#: ui/window.py:479
 msgid "High Poly Head and High Poly Head+ are both required. See the Setup page."
 msgstr ""
 
-#: ui/window.py:516
-msgid "The women's and men's output mods need different folders."
-msgstr ""
-
-#: ui/window.py:533
-msgid "Men: build the male High Poly Head+ for RaceMenu."
-msgstr ""
-
-#: ui/window.py:539
-msgid "Nothing is selected."
-msgstr ""
-
-#: ui/window.py:583
-msgid "Working on women's heads…"
-msgstr ""
-
-#: ui/window.py:583
-msgid "Building the male head and converting men's heads…"
-msgstr ""
-
-#: ui/window.py:585
-msgid "Updating morph extensions…"
-msgstr ""
-
-#: ui/window.py:622
-msgid "Stopped with an error."
-msgstr ""
-
-#: ui/window.py:628
-msgid "This was a dry run, so nothing was written."
-msgstr ""
-
-#: ui/window.py:385
-msgid "Required, and not found."
-msgstr ""
-
-#: ui/window.py:398
-msgid "Not found. SMP physics needs it in the game."
-msgstr ""
-
-#: ui/window.py:400
-msgid "Not installed. Only needed for physics."
-msgstr ""
-
-#: ui/window.py:404
-msgid "Installed. It moves men's mouths only (MalesOnly = 1)."
-msgstr ""
-
-#: ui/window.py:406
-msgid "Not installed."
-msgstr ""
-
-#: ui/window.py:440
-msgid "DeepFit is installed but fits men's mouths only, so women's heads keep their lip physics."
-msgstr ""
-
-#: ui/window.py:443
-msgid "DeepFit isn't installed."
-msgstr ""
-
-#: ui/window.py:486
-msgid "Choose a folder for the women's output mod on the Setup page."
-msgstr ""
-
-#: ui/window.py:504
-msgid "Choose a folder for the men's output mod on the Setup page."
+#: ui/window.py:481
+msgid "Choose a folder for the output mod on the Setup page."
 msgstr ""
 
 #: ui/window.py:525
-msgid "Women's heads: convert to High Poly Head+ and add SMP physics."
+msgid "Men: build the male High Poly Head+ for RaceMenu."
 msgstr ""
 
 #: ui/window.py:531
+msgid "Nothing is selected."
+msgstr ""
+
+#: ui/window.py:575
+msgid "Working on women's heads…"
+msgstr ""
+
+#: ui/window.py:575
+msgid "Building the male head and converting men's heads…"
+msgstr ""
+
+#: ui/window.py:577
+msgid "Updating morph extensions…"
+msgstr ""
+
+#: ui/window.py:614
+msgid "Stopped with an error."
+msgstr ""
+
+#: ui/window.py:620
+msgid "This was a dry run, so nothing was written."
+msgstr ""
+
+#: ui/window.py:383
+msgid "Required, and not found."
+msgstr ""
+
+#: ui/window.py:396
+msgid "Not found. SMP physics needs it in the game."
+msgstr ""
+
+#: ui/window.py:398
+msgid "Not installed. Only needed for physics."
+msgstr ""
+
+#: ui/window.py:402
+msgid "Installed. It moves men's mouths only (MalesOnly = 1)."
+msgstr ""
+
+#: ui/window.py:404
+msgid "Not installed."
+msgstr ""
+
+#: ui/window.py:436
+msgid "DeepFit is installed but fits men's mouths only, so women's heads keep their lip physics."
+msgstr ""
+
+#: ui/window.py:439
+msgid "DeepFit isn't installed."
+msgstr ""
+
+#: ui/window.py:517
+msgid "Women's heads: convert to High Poly Head+ and add SMP physics."
+msgstr ""
+
+#: ui/window.py:523
 msgid "Women on the game's own head are included."
 msgstr ""
 
-#: ui/window.py:630
+#: ui/window.py:622
 msgid "The morph extensions of the women's HPH+ heads were updated."
 msgstr ""
 
-#: ui/window.py:632
-msgid "Install or enable the output mods in your mod manager, below High Poly Head and your NPC mods, so their heads win."
+#: ui/window.py:624
+msgid "Install or enable the output mod in your mod manager, below High Poly Head and your NPC mods, so its heads win."
 msgstr ""
 
-#: ui/window.py:637
+#: ui/window.py:629
 msgid "Then run PGPatcher again, so it patches the new heads."
 msgstr ""
 
-#: ui/window.py:733
+#: ui/window.py:728
 msgid "A run is in progress. Quit anyway?"
 msgstr ""
 
-#: ui/window.py:101
+#: ui/window.py:102
 msgid "Version {version}"
 msgstr ""
 
-#: ui/window.py:381
+#: ui/window.py:379
 msgid "This setup couldn't be read: {error}"
 msgstr ""
 
-#: ui/window.py:389
+#: ui/window.py:387
 msgid "Not found. RaceMenu is needed to choose the male head."
 msgstr ""
 
-#: ui/window.py:391
+#: ui/window.py:389
 msgid "Not active. HPH+'s expressions are made for it."
 msgstr ""
 
-#: ui/window.py:392
+#: ui/window.py:390
 msgid "Installed: physics can be added."
 msgstr ""
 
-#: ui/window.py:393
+#: ui/window.py:391
 msgid "Not installed, so the physics options are off. LoversLab, an adult site."
 msgstr ""
 
-#: ui/window.py:527
+#: ui/window.py:519
 msgid "Women's heads: convert to High Poly Head+, without physics."
 msgstr ""
 
-#: ui/window.py:529
+#: ui/window.py:521
 msgid "Women's heads: add SMP physics, keeping High Poly Head."
 msgstr ""
 
-#: ui/window.py:535
+#: ui/window.py:527
 msgid "Men's NPC heads: convert to the male head, with SMP physics."
 msgstr ""
 
-#: ui/window.py:536
+#: ui/window.py:528
 msgid "Men's NPC heads: convert to the male head, without physics."
 msgstr ""
 
-#: ui/window.py:538
+#: ui/window.py:530
 msgid "Men on the game's own head are included."
 msgstr ""
 
-#: ui/window.py:589
+#: ui/window.py:581
 msgid "Step {step} of {count}: {what}"
 msgstr ""
 
-#: ui/window.py:612
+#: ui/window.py:604
 msgid "The run stopped with an error; the log has the details."
 msgstr ""
 
-#: ui/window.py:635
+#: ui/window.py:627
 msgid "Enable HPHP Male.esp, and every 'HPHP Male Heads' plugin if there are any, after every other plugin."
 msgstr ""
 
-#: ui/window.py:604
+#: ui/window.py:596
 msgid "Open the download page now?"
 msgstr ""
